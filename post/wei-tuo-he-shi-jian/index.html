@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<link rel="stylesheet" href="/styles/main.min.css">
+
+
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+
+
+
+<style>:root { --heatmap-color: #39d353; }</style>
+
+
+
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('flavor-theme');
+      var theme = saved || 'dark';
+      if (theme === 'light') {
+        document.documentElement.classList.add('theme-light');
+      }
+    } catch (e) { }
+  })();
+</script>
+  <meta name="generator" content="Gridea Pro 1.4.0">
+  <title>委托和事件 | idea</title>
+  
+<meta property="og:title" content="委托和事件" />
+<meta property="og:type" content="article" />
+
+
+<meta name="description" content="先说结论 委托和事件最容易混在一起，是因为事件本身就是基于委托做的。 可以先这样记： 委托是一个类型安全的方法引用，可以保存一个或多个方法 多播委托用 += 增加方法，用 -= 移除方法，调用时会按注册顺序执行 事件是对委托字段的一层限制，外部只能订阅和取消订阅，不能直接赋值、清空或者主动触发 也就是说，委托解决的是“什么样的方法可以被保存和调&amp;hellip;">
+<link rel="canonical" href="https://zhoujun2303.github.io/post/wei-tuo-he-shi-jian/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"委托和事件","url":"https://zhoujun2303.github.io/post/wei-tuo-he-shi-jian/","description":"先说结论 委托和事件最容易混在一起，是因为事件本身就是基于委托做的。 可以先这样记： 委托是一个类型安全的方法引用，可以保存一个或多个方法 多播委托用 += 增加方法，用 -= 移除方法，调用时会按注册顺序执行 事件是对委托字段的一层限制，外部只能订阅和取消订阅，不能直接赋值、清空或者主动触发 也就是说，委托解决的是“什么样的方法可以被保存和调\u0026hellip;","datePublished":"2023-03-25T14:38:25+08:00","dateModified":"2026-07-01T21:36:05+08:00","author":{"@type":"Person","name":"JunZhou","url":"https://zhoujun2303.github.io/"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://zhoujun2303.github.io/images/avatar.png"},"name":"idea"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://zhoujun2303.github.io","name":"idea","position":1},{"@type":"ListItem","item":"https://zhoujun2303.github.io/post/wei-tuo-he-shi-jian/","name":"委托和事件","position":2}]}</script>
+<meta property="og:title" content="委托和事件">
+<meta property="og:description" content="先说结论 委托和事件最容易混在一起，是因为事件本身就是基于委托做的。 可以先这样记： 委托是一个类型安全的方法引用，可以保存一个或多个方法 多播委托用 += 增加方法，用 -= 移除方法，调用时会按注册顺序执行 事件是对委托字段的一层限制，外部只能订阅和取消订阅，不能直接赋值、清空或者主动触发 也就是说，委托解决的是“什么样的方法可以被保存和调&amp;hellip;">
+<meta property="og:url" content="https://zhoujun2303.github.io/post/wei-tuo-he-shi-jian/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="idea">
+<meta property="og:image" content="https://zhoujun2303.github.io/images/avatar.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://zhoujun2303.github.io/post/wei-tuo-he-shi-jian/">
+<meta name="twitter:title" content="委托和事件">
+<meta name="twitter:description" content="先说结论 委托和事件最容易混在一起，是因为事件本身就是基于委托做的。 可以先这样记： 委托是一个类型安全的方法引用，可以保存一个或多个方法 多播委托用 += 增加方法，用 -= 移除方法，调用时会按注册顺序执行 事件是对委托字段的一层限制，外部只能订阅和取消订阅，不能直接赋值、清空或者主动触发 也就是说，委托解决的是“什么样的方法可以被保存和调&amp;hellip;">
+<meta name="twitter:image" content="https://zhoujun2303.github.io/images/avatar.png">
+</head>
+<body class="flavor-theme">
+
+  <header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <div class="top-bar">
+
+      
+      <div class="top-bar__left">
+        
+        <a href="https://zhoujun2303.github.io" class="site-avatar-link" aria-label="返回首页">
+          <img class="site-avatar" src="/images/avatar.png" alt="idea" />
+        </a>
+        
+        <a href="https://zhoujun2303.github.io" class="site-name-link">idea</a>
+      </div>
+
+      
+      <nav class="top-bar__nav" id="sectionBar">
+        
+        
+        <a class="nav-item" href="/">首页</a>
+        
+        <a class="nav-item" href="/post">博客</a>
+        
+        <a class="nav-item" href="/memos">闪念</a>
+        
+        <a class="nav-item" href="/archives">归档</a>
+        
+        <a class="nav-item" href="/tags">标签</a>
+        
+        <a class="nav-item" href="/links">友链</a>
+        
+        <a class="nav-item" href="/post/about">关于</a>
+        
+        
+      </nav>
+
+      
+      <div class="top-bar__right">
+        <button class="btn-icon btn-search search-btn" id="btnSearch" type="button" aria-label="搜索">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-sun" id="themeToggleSun" type="button"
+          aria-label="切换到浅色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1C12.5523 1 13 1.44772 13 2V4C13 4.55228 12.5523 5 12 5C11.4477 5 11 4.55228 11 4V2C11 1.44772 11.4477 1 12 1Z"></path>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z"></path>
+            <path d="M13 20C13 19.4477 12.5523 19 12 19C11.4477 19 11 19.4477 11 20V22C11 22.5523 11.4477 23 12 23C12.5523 23 13 22.5523 13 22V20Z"></path>
+            <path d="M4.22282 4.22289C4.61335 3.83236 5.24651 3.83236 5.63704 4.22289L7.04704 5.63289C7.43756 6.02341 7.43756 6.65658 7.04704 7.0471C6.65651 7.43762 6.02335 7.43762 5.63283 7.0471L4.22282 5.6371C3.8323 5.24658 3.8323 4.61341 4.22282 4.22289Z"></path>
+            <path d="M18.367 16.9529C17.9765 16.5623 17.3433 16.5623 16.9528 16.9529C16.5623 17.3434 16.5623 17.9766 16.9528 18.3671L18.3628 19.7771C18.7533 20.1676 19.3865 20.1676 19.777 19.7771C20.1675 19.3866 20.1675 18.7534 19.777 18.3629L18.367 16.9529Z"></path>
+            <path d="M1 12C1 11.4477 1.44772 11 2 11H4C4.55228 11 5 11.4477 5 12C5 12.5523 4.55228 13 4 13H2C1.44772 13 1 12.5523 1 12Z"></path>
+            <path d="M20 11C19.4477 11 19 11.4477 19 12C19 12.5523 19.4477 13 20 13H22C22.5523 13 23 12.5523 23 12C23 11.4477 22.5523 11 22 11H20Z"></path>
+            <path d="M7.04704 16.9529C7.43756 17.3434 7.43756 17.9766 7.04704 18.3671L5.63704 19.7771C5.24651 20.1676 4.61335 20.1676 4.22282 19.7771C3.8323 19.3866 3.8323 18.7534 4.22283 18.3629L5.63283 16.9529C6.02335 16.5623 6.65651 16.5623 7.04704 16.9529Z"></path>
+            <path d="M19.777 5.6371C20.1675 5.24657 20.1675 4.61341 19.777 4.22289C19.3865 3.83236 18.7533 3.83236 18.3628 4.22289L16.9528 5.63289C16.5623 6.02341 16.5623 6.65658 16.9528 7.0471C17.3433 7.43762 17.9765 7.43762 18.367 7.0471L19.777 5.6371Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-moon" id="themeToggleMoon" type="button"
+          aria-label="切换到深色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C10.0222 2 8.08879 2.58649 6.4443 3.6853C4.79981 4.78412 3.51809 6.3459 2.76121 8.17317C2.00433 10.0004 1.8063 12.0111 2.19215 13.9509C2.578 15.8907 3.53041 17.6725 4.92894 19.0711C6.32746 20.4696 8.10929 21.422 10.0491 21.8079C11.9889 22.1937 13.9996 21.9957 15.8268 21.2388C17.6541 20.4819 19.2159 19.2002 20.3147 17.5557C21.4135 15.9112 22 13.9778 22 12C22 11.5955 21.7564 11.2309 21.3827 11.0761C21.009 10.9213 20.5789 11.0069 20.2929 11.2929C19.287 12.2988 17.9226 12.864 16.5 12.864C15.0774 12.864 13.713 12.2988 12.7071 11.2929C11.7012 10.287 11.136 8.92261 11.136 7.5C11.136 6.07739 11.7012 4.71304 12.7071 3.70711C12.9931 3.42111 13.0787 2.99099 12.9239 2.61732C12.7691 2.24364 12.4045 2 12 2ZM7.55544 5.34824C8.27036 4.87055 9.05353 4.51389 9.87357 4.28778C9.39271 5.27979 9.13604 6.37666 9.13604 7.5C9.13604 9.45304 9.91189 11.3261 11.2929 12.7071C12.6739 14.0881 14.547 14.864 16.5 14.864C17.6233 14.864 18.7202 14.6073 19.7122 14.1264C19.4861 14.9465 19.1295 15.7296 18.6518 16.4446C17.7727 17.7602 16.5233 18.7855 15.0615 19.391C13.5997 19.9965 11.9911 20.155 10.4393 19.8463C8.88743 19.5376 7.46197 18.7757 6.34315 17.6569C5.21447 16.538 4.4624 15.1126 4.15372 13.5607C3.84504 12.0089 4.00347 10.4003 4.60897 8.93853C5.21447 7.47672 6.23985 6.22729 7.55544 5.34824Z"></path>
+            <path d="M19 2C19.5523 2 20 2.44772 20 3V4H21C21.5523 4 22 4.44772 22 5C22 5.55228 21.5523 6 21 6H20V7C20 7.55228 19.5523 8 19 8C18.4477 8 18 7.55228 18 7V6H17C16.4477 6 16 5.55228 16 5C16 4.44772 16.4477 4 17 4H18V3C18 2.44772 18.4477 2 19 2Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon btn-nav-toggle mobile-only" id="btnNavToggle" type="button" aria-label="切换导航">
+          <div class="hamburger" id="hamburger">
+            <span class="hamburger__line hamburger__line--top"></span>
+            <span class="hamburger__line hamburger__line--bottom"></span>
+          </div>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+
+<div class="header-spacer"></div>
+
+<script>
+(function(){
+  var btn = document.getElementById('btnNavToggle');
+  var nav = document.getElementById('sectionBar');
+  var hamburger = document.getElementById('hamburger');
+  if (btn && nav) {
+    btn.addEventListener('click', function(){
+      nav.classList.toggle('top-bar__nav--open');
+      if (hamburger) hamburger.classList.toggle('is-active');
+    });
+    nav.querySelectorAll('.nav-item').forEach(function(item){
+      item.addEventListener('click', function(){
+        nav.classList.remove('top-bar__nav--open');
+        if (hamburger) hamburger.classList.remove('is-active');
+      });
+    });
+  }
+
+  var root = document.documentElement;
+  var applyTheme = function(theme, persist){
+    if (theme === 'light') {
+      root.classList.add('theme-light');
+    } else {
+      root.classList.remove('theme-light');
+    }
+    if (persist) {
+      try { localStorage.setItem('flavor-theme', theme); } catch (e) {}
+    }
+  };
+  document.querySelectorAll('.theme-toggle').forEach(function(el){
+    el.addEventListener('click', function(){
+      applyTheme(root.classList.contains('theme-light') ? 'dark' : 'light', true);
+    });
+  });
+})();
+</script>
+
+  <main class="site-main" role="main">
+    
+<article class="article-container">
+  <header class="article-header">
+    <h1 class="article-title">委托和事件</h1>
+    <div class="article-meta">
+      
+      
+      <a href="/category/unity/" class="article-meta__category">Unity</a>
+      
+      
+      <span class="article-meta__sep">·</span>
+      
+      <span class="article-meta__item">2023-03-25</span>
+      
+      <span class="article-meta__sep">·</span>
+      <span class="article-meta__item">7 分钟阅读</span>
+      
+    </div>
+    
+    <div class="article-header__tags">
+      
+      <a href="/tag/unityengine/" class="tag-pill tag-pill--sm">UnityEngine</a>
+      
+      <a href="/tag/c/" class="tag-pill tag-pill--sm">C#</a>
+      
+    </div>
+    
+  </header>
+
+  
+
+  <div class="article-content">
+    <h2 id="先说结论">先说结论</h2>
+<p>委托和事件最容易混在一起，是因为事件本身就是基于委托做的。</p>
+<p>可以先这样记：</p>
+<ul>
+<li>委托是一个类型安全的方法引用，可以保存一个或多个方法</li>
+<li>多播委托用 <code>+=</code> 增加方法，用 <code>-=</code> 移除方法，调用时会按注册顺序执行</li>
+<li>事件是对委托字段的一层限制，外部只能订阅和取消订阅，不能直接赋值、清空或者主动触发</li>
+</ul>
+<p>也就是说，委托解决的是“什么样的方法可以被保存和调用”，事件解决的是“谁有资格触发这个通知”。</p>
+<h2 id="委托">委托</h2>
+<p>委托使用 <code>delegate</code> 关键字声明。</p>
+<p>下面这个委托表示：只要是无参数、无返回值的方法，都可以被保存进来。</p>
+<pre><code class="language-csharp">public delegate void GameOverHandler();
+</code></pre>
+<p>比如游戏结束时，通知所有玩家处理结算逻辑：</p>
+<pre><code class="language-csharp">using UnityEngine;
+
+public delegate void GameOverHandler();
+
+public class GameWithDelegate
+{
+    public GameOverHandler OnGameOver;
+
+    public void GameOver()
+    {
+        Debug.Log(&quot;game over&quot;);
+        OnGameOver?.Invoke();
+    }
+}
+
+public class DelegatePlayer
+{
+    private readonly GameWithDelegate _game;
+    private readonly int _id;
+
+    public DelegatePlayer(GameWithDelegate game, int id)
+    {
+        _game = game;
+        _id = id;
+        _game.OnGameOver += HandleGameOver;
+    }
+
+    public void Dispose()
+    {
+        _game.OnGameOver -= HandleGameOver;
+    }
+
+    private void HandleGameOver()
+    {
+        Debug.Log($&quot;player {_id} handle game over&quot;);
+    }
+}
+</code></pre>
+<p>使用时可以注册多个玩家：</p>
+<pre><code class="language-csharp">public class DelegateExample : MonoBehaviour
+{
+    private void Start()
+    {
+        GameWithDelegate game = new GameWithDelegate();
+
+        DelegatePlayer player1 = new DelegatePlayer(game, 1);
+        DelegatePlayer player2 = new DelegatePlayer(game, 2);
+
+        game.GameOver();
+
+        player1.Dispose();
+        player2.Dispose();
+    }
+}
+</code></pre>
+<p>输出结果大概是：</p>
+<pre><code class="language-text">game over
+player 1 handle game over
+player 2 handle game over
+</code></pre>
+<p>这个例子能跑，但它有一个问题：<code>OnGameOver</code> 是公开的委托字段，外部代码权限太大。</p>
+<pre><code class="language-csharp">game.OnGameOver = null;        // 可以清空所有订阅
+game.OnGameOver = SomeMethod;  // 可以覆盖之前的订阅
+game.OnGameOver?.Invoke();     // 可以在外部主动触发
+</code></pre>
+<p>这就是公开委托字段不适合做“事件通知”的原因。游戏结束应该只能由 <code>GameWithDelegate</code> 自己触发，而不是任何拿到 <code>game</code> 对象的代码都能触发。</p>
+<h2 id="事件">事件</h2>
+<p>事件使用 <code>event</code> 关键字声明，但它仍然需要一个委托类型。</p>
+<p>把上面的例子改成事件，只需要改 <code>Game</code> 这一层：</p>
+<pre><code class="language-csharp">using UnityEngine;
+
+public delegate void GameOverHandler();
+
+public class GameWithEvent
+{
+    public event GameOverHandler OnGameOver;
+
+    public void GameOver()
+    {
+        Debug.Log(&quot;game over&quot;);
+        OnGameOver?.Invoke();
+    }
+}
+</code></pre>
+<p>玩家订阅事件的方式不变：</p>
+<pre><code class="language-csharp">public class EventPlayer
+{
+    private readonly GameWithEvent _game;
+    private readonly int _id;
+
+    public EventPlayer(GameWithEvent game, int id)
+    {
+        _game = game;
+        _id = id;
+        _game.OnGameOver += HandleGameOver;
+    }
+
+    public void Dispose()
+    {
+        _game.OnGameOver -= HandleGameOver;
+    }
+
+    private void HandleGameOver()
+    {
+        Debug.Log($&quot;player {_id} handle game over&quot;);
+    }
+}
+</code></pre>
+<p>使用方式也差不多：</p>
+<pre><code class="language-csharp">public class EventExample : MonoBehaviour
+{
+    private void Start()
+    {
+        GameWithEvent game = new GameWithEvent();
+
+        EventPlayer player1 = new EventPlayer(game, 1);
+        EventPlayer player2 = new EventPlayer(game, 2);
+
+        game.GameOver();
+
+        player1.Dispose();
+        player2.Dispose();
+    }
+}
+</code></pre>
+<p>区别在于，外部代码现在只能 <code>+=</code> 和 <code>-=</code>：</p>
+<pre><code class="language-csharp">game.OnGameOver += SomeMethod;
+game.OnGameOver -= SomeMethod;
+</code></pre>
+<p>下面这些写法都会编译失败：</p>
+<pre><code class="language-csharp">game.OnGameOver = null;
+game.OnGameOver = SomeMethod;
+game.OnGameOver?.Invoke();
+</code></pre>
+<p>事件的意义就在这里：订阅者可以说“游戏结束时通知我”，但不能反过来控制整个通知列表，更不能替 <code>GameWithEvent</code> 假装游戏结束。</p>
+<h2 id="对比">对比</h2>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>委托字段</th>
+<th>事件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>声明方式</td>
+<td><code>public GameOverHandler OnGameOver;</code></td>
+<td><code>public event GameOverHandler OnGameOver;</code></td>
+</tr>
+<tr>
+<td>外部订阅</td>
+<td>可以 <code>+=</code></td>
+<td>可以 <code>+=</code></td>
+</tr>
+<tr>
+<td>外部取消订阅</td>
+<td>可以 <code>-=</code></td>
+<td>可以 <code>-=</code></td>
+</tr>
+<tr>
+<td>外部直接赋值</td>
+<td>可以</td>
+<td>不可以</td>
+</tr>
+<tr>
+<td>外部清空</td>
+<td>可以</td>
+<td>不可以</td>
+</tr>
+<tr>
+<td>外部触发</td>
+<td>可以</td>
+<td>不可以</td>
+</tr>
+<tr>
+<td>适合场景</td>
+<td>回调参数、策略传入、临时方法组合</td>
+<td>对外发布通知</td>
+</tr>
+</tbody>
+</table>
+<h2 id="unity-里怎么用">Unity 里怎么用</h2>
+<p>Unity 里更常见的写法是：在 <code>OnEnable</code> 里订阅，在 <code>OnDisable</code> 里取消订阅。</p>
+<pre><code class="language-csharp">using UnityEngine;
+
+public class GameController : MonoBehaviour
+{
+    public event GameOverHandler OnGameOver;
+
+    public void GameOver()
+    {
+        OnGameOver?.Invoke();
+    }
+}
+
+public class PlayerView : MonoBehaviour
+{
+    [SerializeField] private GameController gameController;
+
+    private void OnEnable()
+    {
+        gameController.OnGameOver += HandleGameOver;
+    }
+
+    private void OnDisable()
+    {
+        gameController.OnGameOver -= HandleGameOver;
+    }
+
+    private void HandleGameOver()
+    {
+        Debug.Log(&quot;show game over ui&quot;);
+    }
+}
+</code></pre>
+<p>如果只是把一个方法当参数传进去，比如排序规则、按钮回调、异步完成回调，用委托就够了。</p>
+<p>如果是一个对象向外发布通知，比如游戏结束、血量变化、网络断开，优先用事件。这样外部只能监听，不能越权修改发布者内部的通知列表。</p>
+
+  </div>
+
+  
+  <nav class="post-nav">
+    
+    <a href="/post/unity-profiler/" class="post-nav-card post-nav-card--prev">
+      
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">上一篇</span>
+        <span class="post-nav-card__title">Unity Profiler</span>
+      </div>
+      <span class="post-nav-card__arrow">&larr;</span>
+    </a>
+    
+    
+    <a href="/post/android-pai-chu-yin-yong-bao-chong-tu/" class="post-nav-card post-nav-card--next">
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">下一篇</span>
+        <span class="post-nav-card__title">Android 排除引用包冲突</span>
+      </div>
+      
+      <span class="post-nav-card__arrow">&rarr;</span>
+    </a>
+    
+  </nav>
+
+  
+  
+
+
+  
+    <section class="comment-section">
+  <h2 class="comment-section__title">评论</h2>
+  <div id="gitalk-container"></div>
+  <link rel="stylesheet" href="https://unpkg.com/gitalk/dist/gitalk.css">
+  <script src="https://unpkg.com/gitalk/dist/gitalk.min.js"></script>
+  <script>
+    var gitalk = new Gitalk({
+      clientID: 'ca79a66585e72af3bff6',
+      clientSecret: '4cf7eeea526df4a9d2fa6bfb14fcb3f135652731',
+      repo: 'zhoujun2303.github.io',
+      owner: 'zhoujun2303',
+      admin: ['zhoujun2303'],
+      id: location.pathname,
+      distractionFreeMode: false
+    });
+    gitalk.render('gitalk-container');
+  </script>
+</section>
+
+  
+
+
+
+</article>
+
+  </main>
+
+  <footer class="site-footer">
+  <div class="footer-inner">
+
+    
+    
+    <nav class="footer-nav" aria-label="页脚导航">
+      
+      <a class="footer-nav__link" href="/">首页</a>
+      
+      <a class="footer-nav__link" href="/post">博客</a>
+      
+      <a class="footer-nav__link" href="/memos">闪念</a>
+      
+      <a class="footer-nav__link" href="/archives">归档</a>
+      
+      <a class="footer-nav__link" href="/tags">标签</a>
+      
+      <a class="footer-nav__link" href="/links">友链</a>
+      
+      <a class="footer-nav__link" href="/post/about">关于</a>
+      
+    </nav>
+    
+
+    
+    <div class="footer-social">
+      
+      <a class="footer-social__link" href="https://github.com/ZhouJun2303" target="_blank" rel="noopener noreferrer"
+        aria-label="GitHub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+        </svg>
+      </a>
+      
+      
+      
+      <a class="footer-social__link" href="/feed.xml" aria-label="RSS">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.18 15.64a2.18 2.18 0 110 4.36 2.18 2.18 0 010-4.36zM4 4.44A15.56 15.56 0 0119.56 20h-2.83A12.73 12.73 0 004 7.27V4.44zm0 5.66a9.9 9.9 0 019.9 9.9h-2.83A7.07 7.07 0 004 12.93V10.1z"/>
+        </svg>
+      </a>
+    </div>
+
+    
+    <div class="footer-copyright">
+      <p>&copy; 2026 idea. All rights reserved.</p>
+    </div>
+
+    
+    
+    <div class="footer-custom">
+      Powered by <a href="https://github.com/ZhouJun2303/">胖胖</a>
+    </div>
+    
+
+    
+    <div class="footer-powered">
+      <span>Powered by <a href="https://gridea.pro" target="_blank" rel="noopener noreferrer">Gridea Pro</a></span>
+    </div>
+
+  </div>
+</footer>
+
+  
+  <div class="search-overlay" id="searchOverlay" style="display:none;">
+  <div class="search-modal">
+    <div class="search-header">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索文章..." autocomplete="off" />
+      <span class="search-kbd">&#8984;K</span>
+      <button class="search-close" id="searchClose" type="button" aria-label="关闭搜索">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<script src="/scripts/search.js"></script>
+  
+
+  
+
+  
+
+  
+
+<script>console.log("\n%c ✦ Gridea Pro v1.4.0 %c · Theme: flavor-theme v1.0.0 · https://gridea.pro %c\n","color:#fadfa3;background:#111111;padding:9px 14px;border-radius:4px 0 0 4px;font-weight:500;font-size:12px","color:#e05c00;background:#fff3ec;padding:9px 14px;border-radius:0 4px 4px 0;font-size:11px","")</script>
+</body>
+</html>

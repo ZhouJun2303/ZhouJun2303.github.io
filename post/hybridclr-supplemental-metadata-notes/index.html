@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<link rel="stylesheet" href="/styles/main.min.css">
+
+
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+
+
+
+<style>:root { --heatmap-color: #39d353; }</style>
+
+
+
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('flavor-theme');
+      var theme = saved || 'dark';
+      if (theme === 'light') {
+        document.documentElement.classList.add('theme-light');
+      }
+    } catch (e) { }
+  })();
+</script>
+  <meta name="generator" content="Gridea Pro 1.4.0">
+  <title>HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界 | idea</title>
+  
+<meta property="og:title" content="HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界" />
+<meta property="og:type" content="article" />
+
+
+<meta name="description" content="2026-10-23，一次 HybridCLR 补充元数据问答的整理。场景是 Unity IL2CPP + HybridCLR，代码混淆开着，补充元数据走 YooAsset。下面按问题顺序记，后半是容易混的点。 旧笔记 Unity 资源热更概念与分包地图 里有一句「热更代码新用&amp;hellip;">
+<link rel="canonical" href="https://zhoujun2303.github.io/post/hybridclr-supplemental-metadata-notes/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界","url":"https://zhoujun2303.github.io/post/hybridclr-supplemental-metadata-notes/","description":"2026-10-23，一次 HybridCLR 补充元数据问答的整理。场景是 Unity IL2CPP + HybridCLR，代码混淆开着，补充元数据走 YooAsset。下面按问题顺序记，后半是容易混的点。 旧笔记 Unity 资源热更概念与分包地图 里有一句「热更代码新用\u0026hellip;","datePublished":"2026-10-23T22:30:00+08:00","dateModified":"2026-10-23T23:40:00+08:00","author":{"@type":"Person","name":"JunZhou","url":"https://zhoujun2303.github.io/"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://zhoujun2303.github.io/images/avatar.png"},"name":"idea"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://zhoujun2303.github.io","name":"idea","position":1},{"@type":"ListItem","item":"https://zhoujun2303.github.io/post/hybridclr-supplemental-metadata-notes/","name":"HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界","position":2}]}</script>
+<meta property="og:title" content="HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界">
+<meta property="og:description" content="2026-10-23，一次 HybridCLR 补充元数据问答的整理。场景是 Unity IL2CPP + HybridCLR，代码混淆开着，补充元数据走 YooAsset。下面按问题顺序记，后半是容易混的点。 旧笔记 Unity 资源热更概念与分包地图 里有一句「热更代码新用&amp;hellip;">
+<meta property="og:url" content="https://zhoujun2303.github.io/post/hybridclr-supplemental-metadata-notes/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="idea">
+<meta property="og:image" content="https://zhoujun2303.github.io/images/avatar.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://zhoujun2303.github.io/post/hybridclr-supplemental-metadata-notes/">
+<meta name="twitter:title" content="HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界">
+<meta name="twitter:description" content="2026-10-23，一次 HybridCLR 补充元数据问答的整理。场景是 Unity IL2CPP + HybridCLR，代码混淆开着，补充元数据走 YooAsset。下面按问题顺序记，后半是容易混的点。 旧笔记 Unity 资源热更概念与分包地图 里有一句「热更代码新用&amp;hellip;">
+<meta name="twitter:image" content="https://zhoujun2303.github.io/images/avatar.png">
+</head>
+<body class="flavor-theme">
+
+  <header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <div class="top-bar">
+
+      
+      <div class="top-bar__left">
+        
+        <a href="https://zhoujun2303.github.io" class="site-avatar-link" aria-label="返回首页">
+          <img class="site-avatar" src="/images/avatar.png" alt="idea" />
+        </a>
+        
+        <a href="https://zhoujun2303.github.io" class="site-name-link">idea</a>
+      </div>
+
+      
+      <nav class="top-bar__nav" id="sectionBar">
+        
+        
+        <a class="nav-item" href="/">首页</a>
+        
+        <a class="nav-item" href="/post">博客</a>
+        
+        <a class="nav-item" href="/memos">闪念</a>
+        
+        <a class="nav-item" href="/archives">归档</a>
+        
+        <a class="nav-item" href="/tags">标签</a>
+        
+        <a class="nav-item" href="/links">友链</a>
+        
+        <a class="nav-item" href="/post/about">关于</a>
+        
+        
+      </nav>
+
+      
+      <div class="top-bar__right">
+        <button class="btn-icon btn-search search-btn" id="btnSearch" type="button" aria-label="搜索">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-sun" id="themeToggleSun" type="button"
+          aria-label="切换到浅色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1C12.5523 1 13 1.44772 13 2V4C13 4.55228 12.5523 5 12 5C11.4477 5 11 4.55228 11 4V2C11 1.44772 11.4477 1 12 1Z"></path>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z"></path>
+            <path d="M13 20C13 19.4477 12.5523 19 12 19C11.4477 19 11 19.4477 11 20V22C11 22.5523 11.4477 23 12 23C12.5523 23 13 22.5523 13 22V20Z"></path>
+            <path d="M4.22282 4.22289C4.61335 3.83236 5.24651 3.83236 5.63704 4.22289L7.04704 5.63289C7.43756 6.02341 7.43756 6.65658 7.04704 7.0471C6.65651 7.43762 6.02335 7.43762 5.63283 7.0471L4.22282 5.6371C3.8323 5.24658 3.8323 4.61341 4.22282 4.22289Z"></path>
+            <path d="M18.367 16.9529C17.9765 16.5623 17.3433 16.5623 16.9528 16.9529C16.5623 17.3434 16.5623 17.9766 16.9528 18.3671L18.3628 19.7771C18.7533 20.1676 19.3865 20.1676 19.777 19.7771C20.1675 19.3866 20.1675 18.7534 19.777 18.3629L18.367 16.9529Z"></path>
+            <path d="M1 12C1 11.4477 1.44772 11 2 11H4C4.55228 11 5 11.4477 5 12C5 12.5523 4.55228 13 4 13H2C1.44772 13 1 12.5523 1 12Z"></path>
+            <path d="M20 11C19.4477 11 19 11.4477 19 12C19 12.5523 19.4477 13 20 13H22C22.5523 13 23 12.5523 23 12C23 11.4477 22.5523 11 22 11H20Z"></path>
+            <path d="M7.04704 16.9529C7.43756 17.3434 7.43756 17.9766 7.04704 18.3671L5.63704 19.7771C5.24651 20.1676 4.61335 20.1676 4.22282 19.7771C3.8323 19.3866 3.8323 18.7534 4.22283 18.3629L5.63283 16.9529C6.02335 16.5623 6.65651 16.5623 7.04704 16.9529Z"></path>
+            <path d="M19.777 5.6371C20.1675 5.24657 20.1675 4.61341 19.777 4.22289C19.3865 3.83236 18.7533 3.83236 18.3628 4.22289L16.9528 5.63289C16.5623 6.02341 16.5623 6.65658 16.9528 7.0471C17.3433 7.43762 17.9765 7.43762 18.367 7.0471L19.777 5.6371Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-moon" id="themeToggleMoon" type="button"
+          aria-label="切换到深色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C10.0222 2 8.08879 2.58649 6.4443 3.6853C4.79981 4.78412 3.51809 6.3459 2.76121 8.17317C2.00433 10.0004 1.8063 12.0111 2.19215 13.9509C2.578 15.8907 3.53041 17.6725 4.92894 19.0711C6.32746 20.4696 8.10929 21.422 10.0491 21.8079C11.9889 22.1937 13.9996 21.9957 15.8268 21.2388C17.6541 20.4819 19.2159 19.2002 20.3147 17.5557C21.4135 15.9112 22 13.9778 22 12C22 11.5955 21.7564 11.2309 21.3827 11.0761C21.009 10.9213 20.5789 11.0069 20.2929 11.2929C19.287 12.2988 17.9226 12.864 16.5 12.864C15.0774 12.864 13.713 12.2988 12.7071 11.2929C11.7012 10.287 11.136 8.92261 11.136 7.5C11.136 6.07739 11.7012 4.71304 12.7071 3.70711C12.9931 3.42111 13.0787 2.99099 12.9239 2.61732C12.7691 2.24364 12.4045 2 12 2ZM7.55544 5.34824C8.27036 4.87055 9.05353 4.51389 9.87357 4.28778C9.39271 5.27979 9.13604 6.37666 9.13604 7.5C9.13604 9.45304 9.91189 11.3261 11.2929 12.7071C12.6739 14.0881 14.547 14.864 16.5 14.864C17.6233 14.864 18.7202 14.6073 19.7122 14.1264C19.4861 14.9465 19.1295 15.7296 18.6518 16.4446C17.7727 17.7602 16.5233 18.7855 15.0615 19.391C13.5997 19.9965 11.9911 20.155 10.4393 19.8463C8.88743 19.5376 7.46197 18.7757 6.34315 17.6569C5.21447 16.538 4.4624 15.1126 4.15372 13.5607C3.84504 12.0089 4.00347 10.4003 4.60897 8.93853C5.21447 7.47672 6.23985 6.22729 7.55544 5.34824Z"></path>
+            <path d="M19 2C19.5523 2 20 2.44772 20 3V4H21C21.5523 4 22 4.44772 22 5C22 5.55228 21.5523 6 21 6H20V7C20 7.55228 19.5523 8 19 8C18.4477 8 18 7.55228 18 7V6H17C16.4477 6 16 5.55228 16 5C16 4.44772 16.4477 4 17 4H18V3C18 2.44772 18.4477 2 19 2Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon btn-nav-toggle mobile-only" id="btnNavToggle" type="button" aria-label="切换导航">
+          <div class="hamburger" id="hamburger">
+            <span class="hamburger__line hamburger__line--top"></span>
+            <span class="hamburger__line hamburger__line--bottom"></span>
+          </div>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+
+<div class="header-spacer"></div>
+
+<script>
+(function(){
+  var btn = document.getElementById('btnNavToggle');
+  var nav = document.getElementById('sectionBar');
+  var hamburger = document.getElementById('hamburger');
+  if (btn && nav) {
+    btn.addEventListener('click', function(){
+      nav.classList.toggle('top-bar__nav--open');
+      if (hamburger) hamburger.classList.toggle('is-active');
+    });
+    nav.querySelectorAll('.nav-item').forEach(function(item){
+      item.addEventListener('click', function(){
+        nav.classList.remove('top-bar__nav--open');
+        if (hamburger) hamburger.classList.remove('is-active');
+      });
+    });
+  }
+
+  var root = document.documentElement;
+  var applyTheme = function(theme, persist){
+    if (theme === 'light') {
+      root.classList.add('theme-light');
+    } else {
+      root.classList.remove('theme-light');
+    }
+    if (persist) {
+      try { localStorage.setItem('flavor-theme', theme); } catch (e) {}
+    }
+  };
+  document.querySelectorAll('.theme-toggle').forEach(function(el){
+    el.addEventListener('click', function(){
+      applyTheme(root.classList.contains('theme-light') ? 'dark' : 'light', true);
+    });
+  });
+})();
+</script>
+
+  <main class="site-main" role="main">
+    
+<article class="article-container">
+  <header class="article-header">
+    <h1 class="article-title">HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界</h1>
+    <div class="article-meta">
+      
+      
+      <a href="/category/unity/" class="article-meta__category">Unity</a>
+      
+      
+      <span class="article-meta__sep">·</span>
+      
+      <span class="article-meta__item">2026-10-23</span>
+      
+      <span class="article-meta__sep">·</span>
+      <span class="article-meta__item">22 分钟阅读</span>
+      
+    </div>
+    
+    <div class="article-header__tags">
+      
+      <a href="/tag/unity/" class="tag-pill tag-pill--sm">Unity</a>
+      
+      <a href="/tag/kai-fa-gao-ji-zi-shen/" class="tag-pill tag-pill--sm">开发高级/资深</a>
+      
+      <a href="/tag/re-geng-xin/" class="tag-pill tag-pill--sm">热更新</a>
+      
+      <a href="/tag/zi-yuan-guan-li/" class="tag-pill tag-pill--sm">资源管理</a>
+      
+    </div>
+    
+  </header>
+
+  
+
+  <div class="article-content">
+    <blockquote>
+<p>2026-10-23，一次 HybridCLR 补充元数据问答的整理。场景是 Unity IL2CPP + HybridCLR，代码混淆开着，补充元数据走 YooAsset。下面按问题顺序记，后半是容易混的点。</p>
+<p>旧笔记 <a href="/post/unity-asset-hotupdate-concepts-catalog-dlc/">Unity 资源热更概念与分包地图</a> 里有一句「热更代码新用到一个 AOT 泛型组合，就必须更新补充元数据」。对过一次真实工程后，这句话要收窄，见文末「和旧笔记的差别」。</p>
+</blockquote>
+<h2 id="补充元数据是什么">补充元数据是什么</h2>
+<p>补充元数据是一份已经打进主包的 AOT 程序集的裁剪后 DLL。运行时再加载一次，是为了让热更代码能补上主包里没生成的 AOT 泛型实例。它不替换主包里的 native 代码，也不等于热更 DLL。</p>
+<p>IL2CPP 是全 AOT。泛型只有在打包时被 AOT 代码用到的那些封闭实例，才会生成 native 函数。热更程序集由解释器执行，它可以调用 AOT 程序集。一旦调用的封闭实例主包里没有，native 函数不存在。</p>
+<p><code>LoadMetadataForAOTAssembly</code> 把裁剪后的 AOT DLL 挂到<strong>已经存在的那个 AOT 程序集</strong>上。某个泛型实例的 native 函数存在时继续走 native；不存在时，用这份 DLL 里的 IL 解释执行。进程里仍然只有一个 <code>mscorlib</code>。多出来的是它的同源镜像（homologous image）。</p>
+<p>启动进游戏前加载，模式用的是 <code>HomologousImageMode.SuperSet</code>。注释的意思是：加载后自动 hook，AOT 泛型的 native 函数不存在时走解释器。这个 hook 不是改 <code>libil2cpp</code> 里已有函数的机器码，而是查找封闭实例失败时落到镜像里的 IL。</p>
+<h2 id="三个词">三个词</h2>
+<p>打完 IL2CPP，一个 AOT 程序集同时留下三份东西。</p>
+<table>
+<thead>
+<tr>
+<th>产物</th>
+<th>里面有什么</th>
+<th>谁用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>libil2cpp</code> 里的函数</td>
+<td>打包时用到过的每个封闭泛型实例的机器码</td>
+<td>CPU 直接调用</td>
+</tr>
+<tr>
+<td><code>global-metadata.dat</code></td>
+<td>Unity 自己的类型表、<code>MethodInfo</code>、函数指针索引。IL 已经丢掉</td>
+<td><code>libil2cpp</code> 运行时</td>
+</tr>
+<tr>
+<td>补充元数据 DLL</td>
+<td>裁剪后仍保留的 CLI 表，以及泛型方法的 IL</td>
+<td>HybridCLR 解释器</td>
+</tr>
+</tbody>
+</table>
+<p><code>global-metadata.dat</code> 解决不了缺口。IL 转换时已经丢了，表里也只登记打包时真正实例化过的封闭泛型。解释器要执行一条任意的新实例，只能读回一份仍带 IL 的托管 DLL。</p>
+<h3 id="cli-元数据表">CLI 元数据表</h3>
+<p>CLI 是 Common Language Infrastructure，公共语言基础设施，标准编号 ECMA-335。DLL 里除了文件头，还有一块登记「有哪些类型、方法、字段」的数据。它不负责干活，所以叫元数据。文件里是一张张表：</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>一行代表</th>
+<th><code>List&lt;T&gt;</code> 的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TypeDef</td>
+<td>一个类型</td>
+<td>名字 <code>List\</code>1`</td>
+</tr>
+<tr>
+<td>Field</td>
+<td>一个字段</td>
+<td><code>_items</code> 类型 <code>T[]</code>，<code>_size</code> 类型 <code>int</code></td>
+</tr>
+<tr>
+<td>MethodDef</td>
+<td>一个方法</td>
+<td><code>Add</code>，参数 <code>T</code>，返回 <code>void</code>，再加上 RVA</td>
+</tr>
+<tr>
+<td>GenericParam</td>
+<td>一个泛型参数</td>
+<td><code>T</code></td>
+</tr>
+<tr>
+<td>Param</td>
+<td>一个形参</td>
+<td><code>Add</code> 的 <code>item</code></td>
+</tr>
+</tbody>
+</table>
+<p>签名是参数类型加返回类型。RVA（Relative Virtual Address）是方法体在 DLL 里的位置。Token 是「第几张表的第几行」。Unity 运行时用另一套下标，所以 <code>SuperSet</code> 按名字和签名对齐，不按 token 对齐。</p>
+<h3 id="泛型方法的-il">泛型方法的 IL</h3>
+<p>IL（Intermediate Language，中间语言，也称 CIL）是方法体编译后的字节码。MethodDef 那一行的 RVA 指向这串字节。</p>
+<p><code>List&lt;T&gt;.Add</code> 的 IL 仍按未绑定的 <code>T</code> 写：读 <code>_size</code>，不够就扩容，把参数写入 <code>_items</code>，返回。解释执行时带着 <code>{ T = 某个热更类 }</code>，读到和 <code>T</code> 有关的指令就把 <code>T</code> 换成具体类型。同一份 IL 可以套很多个实参。</p>
+<p>还写着 <code>T</code> 的叫泛型定义，也叫开放定义。填上具体类型之后的 <code>List&lt;某个热更类&gt;.Add</code> 叫封闭实例。用实参去套定义，这个动作叫膨胀。</p>
+<p>上一轮里说过的「反向」是另一条路。主包 native 通过委托或虚函数回调热更方法时，执行的是热更程序集里那个方法自己的 IL。补充元数据里的 IL 是 AOT 泛型定义，例如 <code>mscorlib</code> 的 <code>List&lt;T&gt;.Add</code>。全称是 Reverse P/Invoke（反向平台调用）。</p>
+<h3 id="native-函数指针">native 函数指针</h3>
+<p>IL2CPP（Intermediate Language To C++）把打包时用到过的封闭实例编译进 <code>libil2cpp</code>。运行时每个方法有一块 <code>MethodInfo</code>，字段 <code>methodPointer</code> 存机器码地址。这个地址就是 native 函数指针。</p>
+<p>指针不是 0：解释器把参数交给 <code>MethodBridge.cpp</code>。这座桥按 CPU 的 ABI（Application Binary Interface，参数进哪个寄存器）跳进 <code>libil2cpp</code>。这条路不再读 IL。</p>
+<p>指针是 0：没有机器码。解释器用 RVA 从同源镜像取出 <code>List&lt;T&gt;.Add</code> 的 IL，带上这次的类型实参解释执行。</p>
+<h2 id="listadd-怎么分叉"><code>list.Add</code> 怎么分叉</h2>
+<p>分叉只发生在游戏真正执行 <code>Add</code> 的那一瞬间。程序只问一句：主包里有没有这份 <code>Add</code> 的机器码。有就跳进去，没有就照补充元数据里的做法说明，把 <code>T</code> 换成这次的类型一步步做。</p>
+<p>用三个虚构调用看，不要当成某个工程里的字段名：</p>
+<pre><code class="language-csharp">List&lt;int&gt; scores = new List&lt;int&gt;();
+List&lt;double&gt; rates = new List&lt;double&gt;();
+List&lt;ItemRow&gt; rows = new List&lt;ItemRow&gt;(); // ItemRow 是类
+</code></pre>
+<p><strong>打首次包。</strong> 主包编译只看主包自己的代码。热更程序集不参加这次编译，所以热更里写了 <code>Add</code>，不会让主包多出一份机器码。主包自己用过 <code>List&lt;int&gt;.Add</code>，机器码就在 <code>libil2cpp</code> 里。没用过就没有。同时，裁剪后的 <code>mscorlib</code> 被做成补充元数据放进包，里面留着 <code>List&lt;T&gt;.Add</code> 的做法说明。</p>
+<p>玩家第一次打开：先加载热更程序集，再加载 <code>mscorlib</code> 的补充元数据。然后执行 <code>scores.Add(3)</code>。</p>
+<ul>
+<li>主包编译过 <code>List&lt;int&gt;.Add</code>：走桥，跳进 <code>libil2cpp</code>。</li>
+<li>没编译过：照做法说明执行，<code>T</code> 是 <code>int</code>，往格子里抄 4 字节。</li>
+</ul>
+<p><strong>热更包，没有新类型。</strong> 只换热更 DLL。主包和补充元数据不变。再执行 <code>Add</code> 时，问题和答案与首次包相同。热更包不会把 <code>List&lt;int&gt;.Add</code> 重新编译进主包。</p>
+<p><strong>热更里新增类 <code>ItemRow</code>。</strong> <code>new List&lt;ItemRow&gt;().Add(row)</code> 不可能在首次包里有专属机器码。<code>mscorlib</code> 的补充元数据仍然不用换，做法说明本来就是 <code>List&lt;T&gt;.Add</code>。这次能不能借用别的机器码，看下面的共享。</p>
+<h2 id="不能共享的泛型">不能共享的泛型</h2>
+<p>能共享，就是多份封闭实例共用同一段机器码。不能共享，就是每份的机器码不一样，主包没生成过的那份只能解释。</p>
+<p>差别在格子里的东西多大。</p>
+<ul>
+<li><code>ItemRow</code> 是类。格子里只放地址，64 位上是 8 字节。<code>List&lt;string&gt;</code>、别的热更类也是 8 字节地址。主包只要为「元素是类」编译过一份 <code>List.Add</code>，新的热更类就可以借用。这叫能共享。借用时靠 rgctx（Runtime Generic Context）记住这次的 <code>T</code> 是谁。</li>
+<li><code>int</code> 是 4 字节，<code>double</code> 是 8 字节，数值本身放在格子里。两份机器码不能互换，也借不了「元素是类」的那份。这叫不能共享。</li>
+</ul>
+<p>HybridCLR 的扫描器规则是：任何一个泛型参数没有 <code>class</code> 约束，就当成不能共享。<code>List&lt;T&gt;</code> 的 <code>T</code> 没有 <code>where T : class</code>，所以它会被记进 <code>AOTGenericReferences</code>。清单不能保证每一次 <code>Add</code> 都走解释。真正执行时仍然先看 <code>methodPointer</code>。</p>
+<p>三次发布里：</p>
+<table>
+<thead>
+<tr>
+<th>调用</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scores.Add(3)</code></td>
+<td>找 <code>List&lt;int&gt;</code> 自己的机器码。首次包编译过就走桥，没有就解释。之后的热更包不改变这个结果</td>
+</tr>
+<tr>
+<td><code>rates.Add(1.5)</code></td>
+<td>找另一份 <code>List&lt;double&gt;</code> 的机器码</td>
+</tr>
+<tr>
+<td>新增类</td>
+<td>有机会借用「元素是类」那份机器码。借到就走桥</td>
+</tr>
+<tr>
+<td>新增结构体</td>
+<td>大小是新的。没有可借的机器码，解释执行。做法说明仍用原来的补充元数据</td>
+</tr>
+</tbody>
+</table>
+<h2 id="哪些文件算补充元数据">哪些文件算补充元数据</h2>
+<p>名单不是自动生成的。自动生成的是这些文件的内容。</p>
+<p>哪几个程序集算补充元数据，手写在一份随主包走的配置里，不是扫热更代码扫出来的。典型会包括 <code>mscorlib</code>、<code>System</code>、<code>UnityEngine.CoreModule</code>，再加工程自己选定的若干 AOT 程序集。名字拼上 <code>bytes</code> 一类后缀，放在热更代码资源目录下的补充元数据子目录。拷贝和启动都只遍历这个数组。</p>
+<p><code>AOTGenericReferences.cs</code> 里的 <code>PatchedAOTAssemblyList</code> 才是扫描热更代码后自动生成的，名单通常更长。启动和拷贝都不读它。HybridCLR Settings 里那份 <code>patchAOTAssemblies</code> 可以是空的，那时它也不决定这个目录。</p>
+<p>有的工程会写编辑器代码，把运行时配置同步进 HybridCLR Settings。如果那段被一个没有定义的脚本宏包住，它不会编译，Settings 里的名单就一直是空的。</p>
+<h2 id="什么时候要重新生成">什么时候要重新生成</h2>
+<p>只要还是同一个主包，补充元数据的内容就不变。热更只换热更 DLL。</p>
+<p>要重新裁剪并重拷补充元数据的情况：</p>
+<ul>
+<li>改了会进主包的代码：业务 AOT、框架，或其余随包编译的 AOT 程序集。</li>
+<li>改了 <code>link.xml</code>、IL2CPP 裁剪级别、脚本宏。</li>
+<li>开着符号混淆打了新包。对齐按混淆后的名字进行，补充 DLL 必须是同一次混淆、同一次裁剪的产物。</li>
+<li>换了 Unity 或 HybridCLR 版本。</li>
+</ul>
+<p>只改热更程序集，并且新代码用的开放定义已经在现有补充元数据里：不用重出。再增加 <code>List&lt;另一个热更类&gt;</code>，用的仍是 <code>mscorlib</code> 里那份 <code>List&lt;T&gt;.Add</code>。</p>
+<p>热更要用一个旧补充 DLL 里根本没有的 AOT 类型或方法：要换一份更全的补充 DLL。它仍必须包含当前主包里已有的全部类型。定义如果在打主包时就被裁掉了，下一包还要先重生成 <code>link.xml</code>。</p>
+<h2 id="打包时哪一步生成">打包时哪一步生成</h2>
+<p>完整包会自动生成这些 <code>.bytes</code>。写进资源目录的是「裁完」之后的拷贝。热更包不重新裁剪，只把该主包基线里的原文件拷回去。</p>
+<p>完整包里和这件事有关的顺序：</p>
+<ol>
+<li><strong>编译热更 DLL 并拷贝。</strong> 只处理热更程序集，写成资源目录里的热更 DLL。不产生补充元数据。</li>
+<li><strong>生成桥、link、裁剪 AOT。</strong> 打一次只编译脚本的临时 Player。裁完的 DLL 到 <code>HybridCLRData/AssembliesPostIl2CppStrip/{平台}/</code>。这时资源目录里的补充元数据还没更新。</li>
+<li><strong>按手写名单拷贝。</strong> 把 <code>{名字}.dll</code> 覆盖写成资源目录里的 <code>{名字}.bytes</code>。裁剪目录不存在时，这一步会报裁剪后的 AOT DLL 要等 BuildPlayer 才能生成。</li>
+</ol>
+<p>热更包从基线的 <code>supplemental/</code> 把原文件拷回资源目录。只打 AssetBundle、不跑拷贝步骤的流程，不会刷新这些文件。</p>
+<h2 id="进主包还是进热更">进主包还是进热更</h2>
+<p>这些 <code>.bytes</code> 走热更资源，不进主包机器码。完整包的首包里会自带一份。</p>
+<p>它们和热更 DLL 放在同一个收集目录下，由 YooAsset 收成「热更新代码」那一组。运行时按资源路径加载。</p>
+<p>打完整包时，把整套 AB 拷进 <code>StreamingAssets</code>，所以第一次安装就已经带着补充元数据。之后的热更资源包仍收集整个目录，这个 AB 会再带上，内容还是主包那一份。</p>
+<p>哪几个名字要加载，写在 <code>Resources</code> 里的配置里，用 <code>Resources.Load</code> 读取，在主包里。改名单要重新出主包。</p>
+<p>同一个主包上，补充元数据不用热更。热更包里如果还带着它们，也是把首包那一份再拷出去。换一份新的，启动加载会对不上当前主包。</p>
+<h2 id="为什么和热更-dll-放在一起">为什么和热更 DLL 放在一起</h2>
+<p>放在同一个收集目录，是为了和热更 DLL 走同一套资源加载，不是因为这份元数据本身要热更。</p>
+<p>进游戏场景之前，加载器把这些文件当成 <code>TextAsset</code> 读出来。热更 DLL 已经是这个读法。补充元数据放在子目录，后缀同样是字节文件，地址规则同样是按资源路径。分组只要收集这一个父目录。</p>
+<p>YooAsset 的 <code>PackDirectory</code> 用父目录当包名。所以补充元数据子目录打成一个 AB，热更 DLL 因为父目录不同，打成另一个 AB。构建身份文件如果再放一层子目录，还会单独成第三个包。它们只是收集目录在一起。</p>
+<h2 id="consistent-和-superset"><code>Consistent</code> 和 <code>SuperSet</code></h2>
+<p>当时的启动代码用的是 <code>SuperSet</code>。</p>
+<ul>
+<li><code>Consistent</code>：补充 DLL 和主包裁出来的类型、方法集合必须一样。多一个或少一个都失败。</li>
+<li><code>SuperSet</code>：补充 DLL 至少包含主包里有的全部类型和方法，允许多出一些。多出来的没有机器码，只能解释执行。两边都有的方法，签名必须仍然一致。主包里已经编译过的方法还是走原来的机器码。</li>
+</ul>
+<p>对齐看类型名和方法签名，不是文件字节是否相同。少了主包已有的类型，两种模式都失败。</p>
+<p>运行时的执行速度没有区别。模式只影响启动时怎么核对 DLL，不改变之后每次调用走机器码还是解释器。补充元数据和主包是同一次裁剪的结果时，两种模式加载的是同一批字节。<code>SuperSet</code> 只在补充 DLL 真的多出成员时，多付登记和解释这些成员的成本。</p>
+<h2 id="aotgenericreferences-做什么"><code>AOTGenericReferences</code> 做什么</h2>
+<p>它是一份扫描笔记。<code>Generate/All</code> 的最后一步扫描热更代码，把不能共享的 AOT 泛型写到 <code>AOTGenericReferences.cs</code>。输出目录由 HybridCLR Settings 指定，常见是 <code>Assets/HybridCLRGenerate/</code>。</p>
+<p>文件分三段：</p>
+<ul>
+<li><code>PatchedAOTAssemblyList</code>：这些泛型落在哪些 AOT 程序集。</li>
+<li>中间注释：泛型类型。</li>
+<li><code>RefMethods()</code>：全是注释。生成器只写注释，不写真正的 C# 调用。</li>
+</ul>
+<p>运行时没有人读这个文件。它不参与补充元数据的生成，也不让 IL2CPP 编出机器码。</p>
+<p>想让 <code>List&lt;int&gt;.Add</code> 变成机器码，要在会打进主包的程序集里写真正的调用，例如 <code>new List&lt;int&gt;().Add(0)</code>，然后打完整包。热更里才出现的类型，AOT 代码写不出来。类有机会借用「元素是类」的共享机器码。新的结构体仍然解释执行。值得提前写的是调用频繁、又不能共享的那些。热更方法自己仍然是解释执行，只是它调进去的那个 <code>Add</code> 变成机器码。</p>
+<p><code>link.xml</code> 是另一份生成物，告诉 Unity Linker 保住热更引用过的 AOT 类型。<code>preserve=&quot;all&quot;</code> 的类型，裁剪后 DLL 里才还保有开放定义和 IL。它不决定运行时加载哪几个补充 DLL，也不会为 <code>List&lt;int&gt;</code> 这种封闭实例生成机器码。</p>
+<h2 id="机器码和解释执行差多少">机器码和解释执行差多少</h2>
+<p>热更程序集整份都是解释执行。补充元数据只决定它调进去的那个 AOT 泛型方法走机器码还是继续解释。</p>
+<p>HybridCLR 官方在 OnePlus 9R 上的数值微基准里，AOT 机器码比社区版解释器快大约 4.1 到 90 倍，区间很大，取决于是整数运算、浮点还是更重的指令。官方同时说：社区版除了数值计算和 AOT 差距明显，其余方面差距没那么大，整包游戏帧耗时通常不会按这个上限放大。商业版把数值差距压到大约 1.3 到 12.9 倍。这些数字来自 <a href="https://www.hybridclr.cn/docs/basic/performance">执行性能</a>，测的是紧循环，不是一次 <code>List.Add</code>。</p>
+<p>一次调用要拆成两段成本：</p>
+<table>
+<thead>
+<tr>
+<th>段</th>
+<th>走机器码</th>
+<th>走解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>热更里的调用方</td>
+<td>仍然解释。<code>scores.Add(3)</code> 这行本身在热更方法里</td>
+<td>同样解释</td>
+</tr>
+<tr>
+<td><code>List&lt;int&gt;.Add</code> 的方法体</td>
+<td>过一次桥进 <code>libil2cpp</code>，方法体是机器码</td>
+<td>方法体逐条解释，值类型拷贝最吃亏</td>
+</tr>
+</tbody>
+</table>
+<p>桥不是免费的，但通常比把整个 <code>Add</code>（判容量、扩容、按元素大小写入）解释一遍便宜。真正拉开 4 到 90 倍的是热更里自己的数值循环，例如每帧对一大段 <code>int</code>、<code>float</code> 做运算。那种循环即使里面的 <code>Add</code> 走了机器码，循环本身仍在解释器里。</p>
+<p>所以：泛型方法体走机器码，省的是这个 AOT 方法。热更函数自己的解释成本还在。</p>
+<h2 id="让热更泛型尽量走机器码">让热更泛型尽量走机器码</h2>
+<p>能变成机器码的，只有主包 IL2CPP 编译时看得到、并且裁剪后还留着的封闭实例。热更包改不了这件事，要打新的完整包。</p>
+<p>按收益做这几件：</p>
+<ol>
+<li>
+<p><strong>引用类型先别急着补。</strong> <code>List&lt;某个类&gt;</code>、<code>Dictionary&lt;int, 某个类&gt;</code> 的元素或值是指针，经常能借用主包里「元素是类」的那一份共享机器码。热更里新加一个类，往往已经在走机器码。先用真机确认热点，再决定要不要写示例。</p>
+</li>
+<li>
+<p><strong>值类型要在 AOT 程序集里写真正的调用。</strong> <code>List&lt;int&gt;</code>、<code>List&lt;float&gt;</code>、<code>Dictionary&lt;int, int&gt;</code> 不能和别的大小共用机器码。在会打进主包的程序集里写会执行到的代码，例如：</p>
+</li>
+</ol>
+<pre><code class="language-csharp">static void PreserveGenericAot()
+{
+    new List&lt;int&gt;().Add(0);
+    new List&lt;float&gt;().Add(0f);
+    new Dictionary&lt;int, int&gt;().Add(0, 0);
+}
+</code></pre>
+<p><code>AOTGenericReferences.RefMethods()</code> 里的注释不会被编译。<code>link.xml</code> 的 <code>preserve=&quot;all&quot;</code> 只保住开放定义，不会生成 <code>List&lt;int&gt;.Add</code> 的机器码。</p>
+<ol start="3">
+<li>
+<p><strong>这段代码必须活过裁剪。</strong> 没人调用的空方法，Unity Linker 会在 IL2CPP 之前删掉，里面的泛型实例一起消失。从确实会进包的启动路径调用它，或用 <code>[Preserve]</code>、<code>link.xml</code> 保住这个方法。保住之后打完整包，下一次热更里的 <code>List&lt;int&gt;.Add</code> 才会看到非 0 的 <code>methodPointer</code>。</p>
+</li>
+<li>
+<p><strong>只存在于热更里的结构体，AOT 写不出来。</strong> 这种泛型没有可借的机器码，只能解释。它若在热路径上，把结构体挪到 AOT 程序集再按第 2 步写一次调用，或者热路径改成非泛型的专用函数。</p>
+</li>
+<li>
+<p><strong>数值大循环不要留在热更里。</strong> 把内层循环做成 AOT 方法，热更只调用一次。这样循环本身是机器码，而不只是循环里的某一个泛型调用走机器码。</p>
+</li>
+<li>
+<p><strong>只为热点写。</strong> 每多一个封闭实例，<code>libil2cpp</code> 更大，打包更慢。调用很少的泛型留着解释即可。</p>
+</li>
+</ol>
+<p>做完用真机看热点函数的耗时，不要用编辑器判断。编辑器里 <code>LoadMetadataForAOTAssembly</code> 直接返回成功，不代表真机上有机器码。</p>
+<h2 id="裁剪补充元数据">裁剪补充元数据</h2>
+<p>裁剪就是打主包时 Unity 先把 <code>mscorlib</code> 这类 AOT 程序集删小，再把删小后的那份 DLL 当作补充元数据。删掉的是主包用不到、也没被 <code>link.xml</code> 保住的类型和方法。留下的是还要用的类型表，以及泛型方法的做法说明。</p>
+<p>必须用裁过的这份，因为它和主包里实际留下的程序集是同一次裁剪的结果。换一份没裁过的原始 <code>mscorlib</code>，两边成员对不上，加载会失败。</p>
+<p>插件里还有进一步删掉普通方法 IL、只留泛型方法的工具。有的工程拷贝时并不调用它。那时这些 <code>.bytes</code> 只经过 Unity 打临时 Player 时的那一次裁剪。</p>
+<h2 id="generate-菜单每个按钮"><code>Generate</code> 菜单每个按钮</h2>
+<p>这些按钮是给打主包准备的。热更不要逐个点。</p>
+<table>
+<thead>
+<tr>
+<th>菜单</th>
+<th>解决什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>About</code>、<code>Documents/*</code></td>
+<td>打开官网，不改工程</td>
+</tr>
+<tr>
+<td><code>Installer...</code></td>
+<td>把改过的 <code>libil2cpp</code> 装进工程。第一次使用和升级包之后要先装</td>
+</tr>
+<tr>
+<td><code>Settings...</code></td>
+<td>打开 HybridCLR Settings。热更程序集、<code>link.xml</code> 和 <code>AOTGenericReferences.cs</code> 的输出路径在这里</td>
+</tr>
+<tr>
+<td><code>CompileDll/*</code></td>
+<td>只把热更程序集编译到 <code>HybridCLRData/HotUpdateDlls/{平台}/</code>。不生成桥，不裁剪，不拷进资源目录</td>
+</tr>
+<tr>
+<td><code>Generate/Il2CppDef</code></td>
+<td>写版本头和程序集清单，告诉 IL2CPP 哪些程序集是热更程序集</td>
+</tr>
+<tr>
+<td><code>Generate/LinkXml</code></td>
+<td>扫描热更引用了哪些 AOT 类型，写成 <code>link.xml</code>，裁剪时保住它们</td>
+</tr>
+<tr>
+<td><code>Generate/AOTDlls</code></td>
+<td>打临时 Player，产出裁剪后的 AOT DLL。这是补充元数据的来源。不拷进资源目录</td>
+</tr>
+<tr>
+<td><code>Generate/MethodBridgeAndReversePInvokeWrapper</code></td>
+<td>生成 <code>MethodBridge.cpp</code> 并清 IL2CPP 缓存。解释器调主包、主包回调热更，都靠它。必须先有裁剪 DLL</td>
+</tr>
+<tr>
+<td><code>Generate/AOTGenericReference</code></td>
+<td>写出上面的注释清单</td>
+</tr>
+<tr>
+<td><code>Generate/All</code></td>
+<td>按顺序串起来：编译热更 DLL、程序集清单、<code>link.xml</code>、裁剪 AOT、桥、泛型清单</td>
+</tr>
+</tbody>
+</table>
+<p>工程如果开了代码混淆，直接点插件的 <code>Generate/All</code>，会按没混淆的热更 DLL 生成 <code>link.xml</code> 和桥。整包应走混淆插件包过的那条生成，再把热更 DLL 拷进资源目录。这个动作常常没有单独菜单，而是挂在自己的构建步骤上。</p>
+<p>工程自己加在 <code>HybridCLR/CompileDll</code> 下的「编译并拷进资源目录」，在 Android 上会按热更基线走。不要拿它当整包生成。</p>
+<h2 id="不走构建面板时怎么处理">不走构建面板时怎么处理</h2>
+<p>平台先切到目标平台，例如 Android。</p>
+<p><strong>首次整包和更新整包是同一串。</strong></p>
+<ol>
+<li>走混淆后的生成：编译并混淆热更 DLL，生成 <code>link.xml</code>、泛型清单、桥，打临时 Player 裁出 AOT DLL，再把热更 DLL 拷进资源目录。</li>
+<li>按手写名单，把裁剪 DLL 拷成资源目录里的补充元数据。</li>
+<li>用 YooAsset 的 AssetBundle Builder 打资源。版本号要和后面发布用的资源版本一致。</li>
+<li>把 AB 拷进导出工程的 <code>StreamingAssets</code>。这一步往往没有菜单，是构建脚本里的一次目录拷贝。</li>
+<li>导出 Android 工程，再到 Android Studio 打 APK。</li>
+<li>用自己的基线窗口校验最终 APK，并登记基线。</li>
+</ol>
+<p>更新整包会把主包机器码、桥、补充元数据、热更 DLL 和资源全部重做。旧 APK 不能接着热更。登记的是一条新基线。</p>
+<p><strong>热更</strong>先在基线窗口里选中目标 APK，再点「编译并拷进资源目录」。然后打 AssetBundle，再把资源发到服务器。</p>
+<p>热更包里变的是热更 DLL 和改过的资源。补充元数据会带在包里，字节还是这个主包的那一份。主包机器码和 APK 不变。</p>
+<p>构建面板只是把这些步骤串进同一次基线会话。拆开点时，编译菜单结束就会关掉这次基线会话，后面的打 AB 和发布不再自动带着那次校验。</p>
+<h2 id="热更编译具体做了什么">热更编译具体做了什么</h2>
+<p>Android 上那个「编译并拷进资源目录」会先进入热更基线，再编译。</p>
+<ol>
+<li>把工作区当前的符号表备份走，换成这个 APK 基线里的那一份。清空 <code>HybridCLRData/AssembliesPostIl2CppStrip/{平台}/</code>，把基线里冻住的 <code>aot/*.dll</code> 拷进去。</li>
+<li>用混淆插件编译现在的热更源码，并用这份旧符号表做混淆。产物先在混淆插件的输出目录。</li>
+<li>把混淆后的热更 DLL 覆盖到资源目录里那份给运行时加载的字节文件。</li>
+<li>用程序集解析器读这份新 DLL。每个类型、方法、字段引用只到刚拷回来的那些 AOT DLL 里解析。解析不到就失败：热更调用了这个 APK 里已经被裁掉、或者签名已经变了的成员。</li>
+<li>重算 IL2CPP 的程序集清单、<code>link.xml</code>、桥和泛型清单。这一步不重新裁剪 AOT，也不打 Player。</li>
+<li>新 <code>MethodBridge.cpp</code> 的 SHA256 和基线里那份比较。不一致就停，提示这份热更需要旧 APK 里没有的桥，要打新包。</li>
+<li>把基线 <code>supplemental/</code> 里的补充元数据再拷回资源目录。内容不变。</li>
+</ol>
+<p>编译用的是当前热更源码。冻住的 AOT 用来锁定混淆名字，并在编译后核对引用。主包机器码没有重编。</p>
+<p>失败看 Unity Console 里的异常，不用对文件，也不用看 git。</p>
+<h2 id="冻住的-aot-不是-hybridclr-自带的">冻住的 AOT 不是 HybridCLR 自带的</h2>
+<p>HybridCLR 没有「冻住的 AOT」。它每次 <code>Generate/AOTDlls</code> 都按当前工程重新裁，放到 <code>HybridCLRData/AssembliesPostIl2CppStrip/{平台}/</code>，不记住上一个 APK。</p>
+<p>冻住的 AOT 是工程自己在登记基线时，从那一次 APK 的裁剪结果里复制出来的 <code>aot/*.dll</code>。同一份基线还有 <code>supplemental/</code>、符号表和 <code>generated/MethodBridge.cpp</code>。热更时再把 <code>aot/*.dll</code> 拷回裁剪目录。当前 git 里的 AOT 源码即使改过，这次热更核对的仍是那个已发布 APK 里的 AOT。</p>
+<p>这是工程自己的编辑器逻辑，不是 HybridCLR 包里的菜单。</p>
+<h2 id="桥失败和用-git-看-aot-不是一回事">桥失败，和用 git 看 AOT 不是一回事</h2>
+<p>以前看 git 提交有没有改 AOT 代码，管的是另一件事。</p>
+<p>桥的哈希不看 AOT 源码有没有提交。它只看新热更 DLL 需要的桥，是不是和这个 APK 里已经编进去的那份相同。热更新增了一种主包没有的参数组合、泛型调用或反向调用，AOT 目录的 git 可以是干净的，这里仍会失败。桥编在主包的 <code>libil2cpp</code> 里，热更资源换不了它。</p>
+<p>只改了 AOT 方法体、签名没变时，桥的哈希经常还是一样，这个检查不会拦。旧 APK 里跑的仍是旧方法体。所以 git 里 AOT 实现有没有改，仍然要看。</p>
+<p>两件事各管一块：</p>
+<table>
+<thead>
+<tr>
+<th>检查</th>
+<th>能发现</th>
+<th>发现不了</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>git 里 AOT 源码变了</td>
+<td>主包实现、签名、混淆名可能变了，应该打新整包</td>
+<td>热更自己新增的调用形状。AOT 源码没动也会要新桥</td>
+</tr>
+<tr>
+<td><code>MethodBridge.cpp</code> 哈希和基线不一致</td>
+<td>这份热更需要旧 APK 里没有的桥</td>
+<td>只改方法体、桥文件碰巧相同的 AOT 改动</td>
+</tr>
+<tr>
+<td>对照冻住的 AOT 解析热更引用</td>
+<td>热更引用了这个 APK 裁剪结果里不存在的类型、方法、字段</td>
+<td>方法体变了但签名还在</td>
+</tr>
+</tbody>
+</table>
+<h2 id="疑惑点">疑惑点</h2>
+<ul>
+<li>补充元数据不是热更 DLL，也不是漏掉的机器码。它是裁剪后的 AOT DLL，里面是泛型定义的表和 IL。</li>
+<li><code>AOTGenericReferences.RefMethods()</code> 全是注释，不会自动做「多写泛型示例、编成机器码」这件事。</li>
+<li>社区版解释器在数值微基准上可以比机器码慢数倍到几十倍。热更函数自己始终解释；要让泛型方法体走机器码，得在 AOT 里写会活过裁剪的真实调用，再打完整包。引用类型经常已经能借用共享机器码。</li>
+<li>加载名单是手写的短名单。扫描出来的长名单不决定补充元数据目录。</li>
+<li>文件内容在完整包时自动生成。热更不重新裁。</li>
+<li>补充元数据和热更 DLL 是两个 AB。放在同一个收集目录，是为了同一套加载。</li>
+<li>同一个主包上，补充元数据内容不用热更。热更包里再带一份，字节不变。</li>
+<li><code>SuperSet</code> 不比 <code>Consistent</code> 跑得更快。选它，是为了 DLL 多几个成员时仍能加载。</li>
+<li>开了混淆时，插件菜单 <code>Generate/All</code> 不是整包该走的那条生成。</li>
+<li>热更用的是「编译并拷进资源目录」，不是 <code>Generate</code> 里的按钮。</li>
+<li>冻住的 AOT、基线哈希、按旧 AOT 解析热更引用，都是工程自己写的，不是 HybridCLR 自带。</li>
+</ul>
+<h2 id="和旧笔记的差别">和旧笔记的差别</h2>
+<p>旧笔记把「热更新用了一个 AOT 泛型组合」写成必须更新补充元数据。更准确的边界是：</p>
+<ul>
+<li>开放定义已经在现有补充元数据里，例如又写了一个 <code>List&lt;新的热更类&gt;</code>：不用重出补充元数据，解释器可以把 <code>T</code> 换成这个新类型。</li>
+<li>开放定义本身被裁掉了，或者调用形状需要一份旧主包里没有的桥：热更做不成，要打新的整包。</li>
+<li>同一个主包上，补充元数据的字节保持那一次裁剪的结果。</li>
+</ul>
+
+  </div>
+
+  
+  <nav class="post-nav">
+    
+    <a href="/post/gamerecord/" class="post-nav-card post-nav-card--prev">
+      
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">上一篇</span>
+        <span class="post-nav-card__title">GameRecord</span>
+      </div>
+      <span class="post-nav-card__arrow">&larr;</span>
+    </a>
+    
+    
+    <a href="/post/unity-asset-hotupdate-concepts-catalog-dlc/" class="post-nav-card post-nav-card--next">
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">下一篇</span>
+        <span class="post-nav-card__title">Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度</span>
+      </div>
+      
+      <div class="post-nav-card__img">
+        <img src="/post-images/unity-asset-hotupdate-concept-map.svg" alt="Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度" loading="lazy" />
+      </div>
+      
+      <span class="post-nav-card__arrow">&rarr;</span>
+    </a>
+    
+  </nav>
+
+  
+  
+
+
+  
+    <section class="comment-section">
+  <h2 class="comment-section__title">评论</h2>
+  <div id="gitalk-container"></div>
+  <link rel="stylesheet" href="https://unpkg.com/gitalk/dist/gitalk.css">
+  <script src="https://unpkg.com/gitalk/dist/gitalk.min.js"></script>
+  <script>
+    var gitalk = new Gitalk({
+      clientID: 'ca79a66585e72af3bff6',
+      clientSecret: '4cf7eeea526df4a9d2fa6bfb14fcb3f135652731',
+      repo: 'zhoujun2303.github.io',
+      owner: 'zhoujun2303',
+      admin: ['zhoujun2303'],
+      id: location.pathname,
+      distractionFreeMode: false
+    });
+    gitalk.render('gitalk-container');
+  </script>
+</section>
+
+  
+
+
+
+</article>
+
+  </main>
+
+  <footer class="site-footer">
+  <div class="footer-inner">
+
+    
+    
+    <nav class="footer-nav" aria-label="页脚导航">
+      
+      <a class="footer-nav__link" href="/">首页</a>
+      
+      <a class="footer-nav__link" href="/post">博客</a>
+      
+      <a class="footer-nav__link" href="/memos">闪念</a>
+      
+      <a class="footer-nav__link" href="/archives">归档</a>
+      
+      <a class="footer-nav__link" href="/tags">标签</a>
+      
+      <a class="footer-nav__link" href="/links">友链</a>
+      
+      <a class="footer-nav__link" href="/post/about">关于</a>
+      
+    </nav>
+    
+
+    
+    <div class="footer-social">
+      
+      <a class="footer-social__link" href="https://github.com/ZhouJun2303" target="_blank" rel="noopener noreferrer"
+        aria-label="GitHub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+        </svg>
+      </a>
+      
+      
+      
+      <a class="footer-social__link" href="/feed.xml" aria-label="RSS">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.18 15.64a2.18 2.18 0 110 4.36 2.18 2.18 0 010-4.36zM4 4.44A15.56 15.56 0 0119.56 20h-2.83A12.73 12.73 0 004 7.27V4.44zm0 5.66a9.9 9.9 0 019.9 9.9h-2.83A7.07 7.07 0 004 12.93V10.1z"/>
+        </svg>
+      </a>
+    </div>
+
+    
+    <div class="footer-copyright">
+      <p>&copy; 2026 idea. All rights reserved.</p>
+    </div>
+
+    
+    
+    <div class="footer-custom">
+      Powered by <a href="https://github.com/ZhouJun2303/">胖胖</a>
+    </div>
+    
+
+    
+    <div class="footer-powered">
+      <span>Powered by <a href="https://gridea.pro" target="_blank" rel="noopener noreferrer">Gridea Pro</a></span>
+    </div>
+
+  </div>
+</footer>
+
+  
+  <div class="search-overlay" id="searchOverlay" style="display:none;">
+  <div class="search-modal">
+    <div class="search-header">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索文章..." autocomplete="off" />
+      <span class="search-kbd">&#8984;K</span>
+      <button class="search-close" id="searchClose" type="button" aria-label="关闭搜索">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<script src="/scripts/search.js"></script>
+  
+
+  
+
+  
+
+  
+
+<script>console.log("\n%c ✦ Gridea Pro v1.4.0 %c · Theme: flavor-theme v1.0.0 · https://gridea.pro %c\n","color:#fadfa3;background:#111111;padding:9px 14px;border-radius:4px 0 0 4px;font-weight:500;font-size:12px","color:#e05c00;background:#fff3ec;padding:9px 14px;border-radius:0 4px 4px 0;font-size:11px","")</script>
+</body>
+</html>

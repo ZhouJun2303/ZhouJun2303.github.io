@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<link rel="stylesheet" href="/styles/main.min.css">
+
+
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+
+
+
+<style>:root { --heatmap-color: #39d353; }</style>
+
+
+
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('flavor-theme');
+      var theme = saved || 'dark';
+      if (theme === 'light') {
+        document.documentElement.classList.add('theme-light');
+      }
+    } catch (e) { }
+  })();
+</script>
+  <meta name="generator" content="Gridea Pro 1.4.0">
+  <title>Unity 开发高级/资深 01-01：渲染管线差异 | idea</title>
+  
+<meta property="og:title" content="Unity 开发高级/资深 01-01：渲染管线差异" />
+<meta property="og:type" content="article" />
+
+
+<meta name="description" content="返回 01：引擎、C# 与客户端架构 返回总览 相关图示：[能力分层图](/post/unity-senior-developer-skills/#architecture-laye&amp;hellip;">
+<link rel="canonical" href="https://zhoujun2303.github.io/post/unity-senior-developer-01-01-render-pipeline-differences/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Unity 开发高级/资深 01-01：渲染管线差异","url":"https://zhoujun2303.github.io/post/unity-senior-developer-01-01-render-pipeline-differences/","description":"返回 01：引擎、C# 与客户端架构 返回总览 相关图示：[能力分层图](/post/unity-senior-developer-skills/#architecture-laye\u0026hellip;","datePublished":"2026-06-25T21:01:09+08:00","dateModified":"2026-06-29T15:42:42+08:00","author":{"@type":"Person","name":"JunZhou","url":"https://zhoujun2303.github.io/"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://zhoujun2303.github.io/images/avatar.png"},"name":"idea"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://zhoujun2303.github.io","name":"idea","position":1},{"@type":"ListItem","item":"https://zhoujun2303.github.io/post/unity-senior-developer-01-01-render-pipeline-differences/","name":"Unity 开发高级/资深 01-01：渲染管线差异","position":2}]}</script>
+<meta property="og:title" content="Unity 开发高级/资深 01-01：渲染管线差异">
+<meta property="og:description" content="返回 01：引擎、C# 与客户端架构 返回总览 相关图示：[能力分层图](/post/unity-senior-developer-skills/#architecture-laye&amp;hellip;">
+<meta property="og:url" content="https://zhoujun2303.github.io/post/unity-senior-developer-01-01-render-pipeline-differences/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="idea">
+<meta property="og:image" content="https://zhoujun2303.github.io/images/avatar.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://zhoujun2303.github.io/post/unity-senior-developer-01-01-render-pipeline-differences/">
+<meta name="twitter:title" content="Unity 开发高级/资深 01-01：渲染管线差异">
+<meta name="twitter:description" content="返回 01：引擎、C# 与客户端架构 返回总览 相关图示：[能力分层图](/post/unity-senior-developer-skills/#architecture-laye&amp;hellip;">
+<meta name="twitter:image" content="https://zhoujun2303.github.io/images/avatar.png">
+</head>
+<body class="flavor-theme">
+
+  <header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <div class="top-bar">
+
+      
+      <div class="top-bar__left">
+        
+        <a href="https://zhoujun2303.github.io" class="site-avatar-link" aria-label="返回首页">
+          <img class="site-avatar" src="/images/avatar.png" alt="idea" />
+        </a>
+        
+        <a href="https://zhoujun2303.github.io" class="site-name-link">idea</a>
+      </div>
+
+      
+      <nav class="top-bar__nav" id="sectionBar">
+        
+        
+        <a class="nav-item" href="/">首页</a>
+        
+        <a class="nav-item" href="/post">博客</a>
+        
+        <a class="nav-item" href="/memos">闪念</a>
+        
+        <a class="nav-item" href="/archives">归档</a>
+        
+        <a class="nav-item" href="/tags">标签</a>
+        
+        <a class="nav-item" href="/links">友链</a>
+        
+        <a class="nav-item" href="/post/about">关于</a>
+        
+        
+      </nav>
+
+      
+      <div class="top-bar__right">
+        <button class="btn-icon btn-search search-btn" id="btnSearch" type="button" aria-label="搜索">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-sun" id="themeToggleSun" type="button"
+          aria-label="切换到浅色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1C12.5523 1 13 1.44772 13 2V4C13 4.55228 12.5523 5 12 5C11.4477 5 11 4.55228 11 4V2C11 1.44772 11.4477 1 12 1Z"></path>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z"></path>
+            <path d="M13 20C13 19.4477 12.5523 19 12 19C11.4477 19 11 19.4477 11 20V22C11 22.5523 11.4477 23 12 23C12.5523 23 13 22.5523 13 22V20Z"></path>
+            <path d="M4.22282 4.22289C4.61335 3.83236 5.24651 3.83236 5.63704 4.22289L7.04704 5.63289C7.43756 6.02341 7.43756 6.65658 7.04704 7.0471C6.65651 7.43762 6.02335 7.43762 5.63283 7.0471L4.22282 5.6371C3.8323 5.24658 3.8323 4.61341 4.22282 4.22289Z"></path>
+            <path d="M18.367 16.9529C17.9765 16.5623 17.3433 16.5623 16.9528 16.9529C16.5623 17.3434 16.5623 17.9766 16.9528 18.3671L18.3628 19.7771C18.7533 20.1676 19.3865 20.1676 19.777 19.7771C20.1675 19.3866 20.1675 18.7534 19.777 18.3629L18.367 16.9529Z"></path>
+            <path d="M1 12C1 11.4477 1.44772 11 2 11H4C4.55228 11 5 11.4477 5 12C5 12.5523 4.55228 13 4 13H2C1.44772 13 1 12.5523 1 12Z"></path>
+            <path d="M20 11C19.4477 11 19 11.4477 19 12C19 12.5523 19.4477 13 20 13H22C22.5523 13 23 12.5523 23 12C23 11.4477 22.5523 11 22 11H20Z"></path>
+            <path d="M7.04704 16.9529C7.43756 17.3434 7.43756 17.9766 7.04704 18.3671L5.63704 19.7771C5.24651 20.1676 4.61335 20.1676 4.22282 19.7771C3.8323 19.3866 3.8323 18.7534 4.22283 18.3629L5.63283 16.9529C6.02335 16.5623 6.65651 16.5623 7.04704 16.9529Z"></path>
+            <path d="M19.777 5.6371C20.1675 5.24657 20.1675 4.61341 19.777 4.22289C19.3865 3.83236 18.7533 3.83236 18.3628 4.22289L16.9528 5.63289C16.5623 6.02341 16.5623 6.65658 16.9528 7.0471C17.3433 7.43762 17.9765 7.43762 18.367 7.0471L19.777 5.6371Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-moon" id="themeToggleMoon" type="button"
+          aria-label="切换到深色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C10.0222 2 8.08879 2.58649 6.4443 3.6853C4.79981 4.78412 3.51809 6.3459 2.76121 8.17317C2.00433 10.0004 1.8063 12.0111 2.19215 13.9509C2.578 15.8907 3.53041 17.6725 4.92894 19.0711C6.32746 20.4696 8.10929 21.422 10.0491 21.8079C11.9889 22.1937 13.9996 21.9957 15.8268 21.2388C17.6541 20.4819 19.2159 19.2002 20.3147 17.5557C21.4135 15.9112 22 13.9778 22 12C22 11.5955 21.7564 11.2309 21.3827 11.0761C21.009 10.9213 20.5789 11.0069 20.2929 11.2929C19.287 12.2988 17.9226 12.864 16.5 12.864C15.0774 12.864 13.713 12.2988 12.7071 11.2929C11.7012 10.287 11.136 8.92261 11.136 7.5C11.136 6.07739 11.7012 4.71304 12.7071 3.70711C12.9931 3.42111 13.0787 2.99099 12.9239 2.61732C12.7691 2.24364 12.4045 2 12 2ZM7.55544 5.34824C8.27036 4.87055 9.05353 4.51389 9.87357 4.28778C9.39271 5.27979 9.13604 6.37666 9.13604 7.5C9.13604 9.45304 9.91189 11.3261 11.2929 12.7071C12.6739 14.0881 14.547 14.864 16.5 14.864C17.6233 14.864 18.7202 14.6073 19.7122 14.1264C19.4861 14.9465 19.1295 15.7296 18.6518 16.4446C17.7727 17.7602 16.5233 18.7855 15.0615 19.391C13.5997 19.9965 11.9911 20.155 10.4393 19.8463C8.88743 19.5376 7.46197 18.7757 6.34315 17.6569C5.21447 16.538 4.4624 15.1126 4.15372 13.5607C3.84504 12.0089 4.00347 10.4003 4.60897 8.93853C5.21447 7.47672 6.23985 6.22729 7.55544 5.34824Z"></path>
+            <path d="M19 2C19.5523 2 20 2.44772 20 3V4H21C21.5523 4 22 4.44772 22 5C22 5.55228 21.5523 6 21 6H20V7C20 7.55228 19.5523 8 19 8C18.4477 8 18 7.55228 18 7V6H17C16.4477 6 16 5.55228 16 5C16 4.44772 16.4477 4 17 4H18V3C18 2.44772 18.4477 2 19 2Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon btn-nav-toggle mobile-only" id="btnNavToggle" type="button" aria-label="切换导航">
+          <div class="hamburger" id="hamburger">
+            <span class="hamburger__line hamburger__line--top"></span>
+            <span class="hamburger__line hamburger__line--bottom"></span>
+          </div>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+
+<div class="header-spacer"></div>
+
+<script>
+(function(){
+  var btn = document.getElementById('btnNavToggle');
+  var nav = document.getElementById('sectionBar');
+  var hamburger = document.getElementById('hamburger');
+  if (btn && nav) {
+    btn.addEventListener('click', function(){
+      nav.classList.toggle('top-bar__nav--open');
+      if (hamburger) hamburger.classList.toggle('is-active');
+    });
+    nav.querySelectorAll('.nav-item').forEach(function(item){
+      item.addEventListener('click', function(){
+        nav.classList.remove('top-bar__nav--open');
+        if (hamburger) hamburger.classList.remove('is-active');
+      });
+    });
+  }
+
+  var root = document.documentElement;
+  var applyTheme = function(theme, persist){
+    if (theme === 'light') {
+      root.classList.add('theme-light');
+    } else {
+      root.classList.remove('theme-light');
+    }
+    if (persist) {
+      try { localStorage.setItem('flavor-theme', theme); } catch (e) {}
+    }
+  };
+  document.querySelectorAll('.theme-toggle').forEach(function(el){
+    el.addEventListener('click', function(){
+      applyTheme(root.classList.contains('theme-light') ? 'dark' : 'light', true);
+    });
+  });
+})();
+</script>
+
+  <main class="site-main" role="main">
+    
+<article class="article-container">
+  <header class="article-header">
+    <h1 class="article-title">Unity 开发高级/资深 01-01：渲染管线差异</h1>
+    <div class="article-meta">
+      
+      
+      <a href="/category/unity/" class="article-meta__category">Unity</a>
+      
+      
+      <span class="article-meta__sep">·</span>
+      
+      <span class="article-meta__item">2026-06-25</span>
+      
+      <span class="article-meta__sep">·</span>
+      <span class="article-meta__item">5 分钟阅读</span>
+      
+    </div>
+    
+    <div class="article-header__tags">
+      
+      <a href="/tag/unity/" class="tag-pill tag-pill--sm">Unity</a>
+      
+      <a href="/tag/kai-fa-gao-ji-zi-shen/" class="tag-pill tag-pill--sm">开发高级/资深</a>
+      
+      <a href="/tag/xuan-ran/" class="tag-pill tag-pill--sm">渲染</a>
+      
+    </div>
+    
+  </header>
+
+  
+
+  <div class="article-content">
+    <p><a href="/post/unity-senior-developer-01-engine-csharp-architecture/">返回 01：引擎、C# 与客户端架构</a></p>
+<p><a href="/post/unity-senior-developer-skills/">返回总览</a></p>
+<p>相关图示：<a href="/post/unity-senior-developer-skills/#architecture-layers">能力分层图</a></p>
+<h2 id="为什么单独看渲染管线">为什么单独看渲染管线</h2>
+<p>Unity 的渲染管线不是一个“画面效果选项”，而是会影响资源、Shader、后处理、光照、性能和团队工作流的底层选择。</p>
+<p>资深开发至少要能说清楚三件事：项目为什么用当前管线，当前管线适合什么平台和美术目标，以及如果换管线会付出什么代价。</p>
+<p>这篇放在 01，是因为它首先是引擎基础和版本意识问题。更深入的 Shader、光照、TA 协作，继续看 <a href="/post/unity-senior-developer-07-rendering-shader-ta/">07：渲染、Shader 与 TA 协作</a>。</p>
+<h2 id="三种管线的定位">三种管线的定位</h2>
+<h3 id="built-in-render-pipeline">Built-in Render Pipeline</h3>
+<p>Built-in 是传统内置管线，老项目和大量历史插件默认支持它。</p>
+<p>它的优点是生态成熟、资料多、兼容旧资源成本低。很多老 Shader、旧后处理、旧插件、历史美术资源都是围绕 Built-in 做的。</p>
+<p>它的问题也明显：可定制性弱，现代渲染特性和性能优化空间有限。项目想做更细的 Render Pass 控制、Renderer Feature、统一的 SRP Batcher 规范时，Built-in 往往会变成历史包袱。</p>
+<p>适合场景：</p>
+<ul>
+<li>已经上线多年的老项目。</li>
+<li>大量第三方插件和历史 Shader 依赖 Built-in。</li>
+<li>项目画面目标稳定，迁移收益小于风险。</li>
+</ul>
+<h3 id="urp">URP</h3>
+<p>URP 是多数移动端、Switch、中低端 PC、多平台项目更常见的选择。</p>
+<p>它的核心优势是性能可控，工具链更现代。SRP Batcher、Renderer Feature、Shader Graph、Volume、Renderer Asset 这些东西让项目更容易把渲染规则沉淀成配置和规范。</p>
+<p>URP 不是“自动变快”。同样的场景从 Built-in 切到 URP，如果 Shader、材质、后处理、灯光、特效没有重新整理，也可能只是换了一套问题。它更像是给团队一套更可控的渲染框架。</p>
+<p>适合场景：</p>
+<ul>
+<li>移动端和多平台项目。</li>
+<li>需要画质分级和低端机降级。</li>
+<li>团队愿意统一材质、Shader、后处理和性能规范。</li>
+</ul>
+<h3 id="hdrp">HDRP</h3>
+<p>HDRP 面向高端 PC、主机、影视级可视化和高质量实时渲染。</p>
+<p>它的优势是画面上限高。体积雾、屏幕空间效果、材质模型、反射、后处理、光照质量都更强，适合追求高真实感和高规格视觉表现的项目。</p>
+<p>代价也很直接：硬件要求高，移动端基本不适合；美术资源、灯光规范、材质规范、性能预算都要跟着升级。HDRP 不是“把项目变高级”的按钮，它要求整个制作管线一起变重。</p>
+<p>适合场景：</p>
+<ul>
+<li>高端 PC 或主机项目。</li>
+<li>工业可视化、影视预演、建筑漫游等高画质场景。</li>
+<li>团队有明确的高质量灯光、材质和性能验收流程。</li>
+</ul>
+<h2 id="差异不只在画面">差异不只在画面</h2>
+<p>渲染管线差异最容易在这些地方暴露问题：</p>
+<ul>
+<li>材质和 Shader：Built-in 的 Surface Shader、旧 Standard Shader、第三方 Shader 不一定能直接在 URP/HDRP 使用，迁移后常见粉色材质。</li>
+<li>后处理：Built-in Post Processing Stack、URP Volume、HDRP Volume 不是一套东西，参数、效果和执行顺序都有差异。</li>
+<li>灯光与阴影：不同管线对实时光、烘焙光、阴影质量、级联阴影、混合光照的支持和成本不同。</li>
+<li>相机与特效：Camera Stack、Render Texture、CommandBuffer、GrabPass、屏幕后处理、粒子材质在不同管线下行为可能不同。</li>
+<li>性能画像：同一个场景在 Built-in、URP、HDRP 下瓶颈可能完全不同。不能只看帧率，要结合 Frame Debugger、Profiler、RenderDoc 看 Draw Call、SetPass、Overdraw、带宽和 Shader 复杂度。</li>
+</ul>
+<p>这也是为什么项目中后期才决定换管线很危险。它不是改一个 Project Setting，而是牵动场景、材质、Shader、特效、后处理、灯光、美术规范、第三方插件和性能基准。</p>
+<h2 id="选型怎么判断">选型怎么判断</h2>
+<p>先看目标平台，不要先看截图。</p>
+<p>如果目标是移动端，尤其还要覆盖中低端 Android，URP 通常比 HDRP 更现实。HDRP 的效果上限高，但目标硬件撑不住，最后只会不断降级，反而把制作复杂度拉高。</p>
+<p>如果是已经稳定运行的 Built-in 老项目，不要因为“URP 更新”就贸然迁移。要先算清楚收益：性能是否真的能提升，后续效果是否更容易做，插件是否支持，团队是否能维护新的 Shader 和材质规范。</p>
+<p>如果是新项目，立项阶段就应该确定管线。越晚确定，返工成本越大。最少要拿一个代表性场景验证：</p>
+<ul>
+<li>角色、场景、UI、特效是否能正常渲染。</li>
+<li>主相机、UI 相机、后处理、Render Texture 是否符合预期。</li>
+<li>低端机、中端机、高端机的帧率和发热是否可接受。</li>
+<li>关键插件是否支持目标管线。</li>
+<li>美术是否能按目标管线产出材质和灯光。</li>
+</ul>
+<h2 id="迁移检查清单">迁移检查清单</h2>
+<p>真正迁移之前，先做小范围验证，不要直接全项目转换。</p>
+<ul>
+<li>资源清单：统计材质、Shader、后处理、特效、Render Texture、Camera、Lightmap、Probe 的使用范围。</li>
+<li>插件清单：确认 UI、特效、水、天气、描边、阴影、角色渲染、地形、视频等插件是否支持目标管线。</li>
+<li>Shader 清单：区分项目自研 Shader、第三方 Shader、Shader Graph、Surface Shader、标准材质。</li>
+<li>场景样本：选一个主城或战斗场景，一个 UI 重场景，一个特效重场景，一个低端机压力场景。</li>
+<li>性能基线：迁移前先记录 CPU、GPU、内存、显存、Draw Call、SetPass、Overdraw、Shader Variant 数量。</li>
+<li>回滚方案：保留原分支和原配置，确保验证失败时能退回，而不是卡在半迁移状态。</li>
+</ul>
+<h2 id="常见风险">常见风险</h2>
+<ul>
+<li>只看编辑器效果，不看真机效果。</li>
+<li>只升级材质，不验证后处理、相机和特效链路。</li>
+<li>只看平均帧率，不看 GPU 瓶颈、发热、内存和包体。</li>
+<li>没有统一 Shader 规范，迁移后每个效果各写一套。</li>
+<li>没有和美术同步资源规范，导致材质、贴图、灯光反复返工。</li>
+<li>没有维护管线配置资产，Quality、Graphics、Render Pipeline Asset 在不同平台互相覆盖。</li>
+</ul>
+<h2 id="开发高级资深判断标准">开发高级/资深判断标准</h2>
+<p>能把渲染管线讲清楚，不是背 Built-in、URP、HDRP 的定义，而是能把选择落到项目成本上。</p>
+<p>一个合格的判断应该说得出：</p>
+<ul>
+<li>当前项目为什么选这条管线。</li>
+<li>目标平台和画面目标是否匹配。</li>
+<li>资源和 Shader 是否能长期维护。</li>
+<li>第三方插件和历史资源是否兼容。</li>
+<li>迁移验证需要哪些代表性场景。</li>
+<li>性能基线和回滚方案是什么。</li>
+</ul>
+<p>这类问题讲不清楚，后面 Shader、后处理、特效、性能优化都会变成碎片化救火。</p>
+
+  </div>
+
+  
+  <nav class="post-nav">
+    
+    <div class="post-nav-card post-nav-card--empty">
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">上一篇</span>
+        <span class="post-nav-card__empty-text">没有上一篇了~</span>
+      </div>
+    </div>
+    
+    
+    <div class="post-nav-card post-nav-card--empty post-nav-card--next">
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">下一篇</span>
+        <span class="post-nav-card__empty-text">没有下一篇了~</span>
+      </div>
+    </div>
+    
+  </nav>
+
+  
+  
+
+
+  
+    <section class="comment-section">
+  <h2 class="comment-section__title">评论</h2>
+  <div id="gitalk-container"></div>
+  <link rel="stylesheet" href="https://unpkg.com/gitalk/dist/gitalk.css">
+  <script src="https://unpkg.com/gitalk/dist/gitalk.min.js"></script>
+  <script>
+    var gitalk = new Gitalk({
+      clientID: 'ca79a66585e72af3bff6',
+      clientSecret: '4cf7eeea526df4a9d2fa6bfb14fcb3f135652731',
+      repo: 'zhoujun2303.github.io',
+      owner: 'zhoujun2303',
+      admin: ['zhoujun2303'],
+      id: location.pathname,
+      distractionFreeMode: false
+    });
+    gitalk.render('gitalk-container');
+  </script>
+</section>
+
+  
+
+
+
+</article>
+
+  </main>
+
+  <footer class="site-footer">
+  <div class="footer-inner">
+
+    
+    
+    <nav class="footer-nav" aria-label="页脚导航">
+      
+      <a class="footer-nav__link" href="/">首页</a>
+      
+      <a class="footer-nav__link" href="/post">博客</a>
+      
+      <a class="footer-nav__link" href="/memos">闪念</a>
+      
+      <a class="footer-nav__link" href="/archives">归档</a>
+      
+      <a class="footer-nav__link" href="/tags">标签</a>
+      
+      <a class="footer-nav__link" href="/links">友链</a>
+      
+      <a class="footer-nav__link" href="/post/about">关于</a>
+      
+    </nav>
+    
+
+    
+    <div class="footer-social">
+      
+      <a class="footer-social__link" href="https://github.com/ZhouJun2303" target="_blank" rel="noopener noreferrer"
+        aria-label="GitHub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+        </svg>
+      </a>
+      
+      
+      
+      <a class="footer-social__link" href="/feed.xml" aria-label="RSS">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.18 15.64a2.18 2.18 0 110 4.36 2.18 2.18 0 010-4.36zM4 4.44A15.56 15.56 0 0119.56 20h-2.83A12.73 12.73 0 004 7.27V4.44zm0 5.66a9.9 9.9 0 019.9 9.9h-2.83A7.07 7.07 0 004 12.93V10.1z"/>
+        </svg>
+      </a>
+    </div>
+
+    
+    <div class="footer-copyright">
+      <p>&copy; 2026 idea. All rights reserved.</p>
+    </div>
+
+    
+    
+    <div class="footer-custom">
+      Powered by <a href="https://github.com/ZhouJun2303/">胖胖</a>
+    </div>
+    
+
+    
+    <div class="footer-powered">
+      <span>Powered by <a href="https://gridea.pro" target="_blank" rel="noopener noreferrer">Gridea Pro</a></span>
+    </div>
+
+  </div>
+</footer>
+
+  
+  <div class="search-overlay" id="searchOverlay" style="display:none;">
+  <div class="search-modal">
+    <div class="search-header">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索文章..." autocomplete="off" />
+      <span class="search-kbd">&#8984;K</span>
+      <button class="search-close" id="searchClose" type="button" aria-label="关闭搜索">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<script src="/scripts/search.js"></script>
+  
+
+  
+
+  
+
+  
+
+<script>console.log("\n%c ✦ Gridea Pro v1.4.0 %c · Theme: flavor-theme v1.0.0 · https://gridea.pro %c\n","color:#fadfa3;background:#111111;padding:9px 14px;border-radius:4px 0 0 4px;font-weight:500;font-size:12px","color:#e05c00;background:#fff3ec;padding:9px 14px;border-radius:0 4px 4px 0;font-size:11px","")</script>
+</body>
+</html>

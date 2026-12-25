@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<link rel="stylesheet" href="/styles/main.min.css">
+
+
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+
+
+
+<style>:root { --heatmap-color: #39d353; }</style>
+
+
+
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('flavor-theme');
+      var theme = saved || 'dark';
+      if (theme === 'light') {
+        document.documentElement.classList.add('theme-light');
+      }
+    } catch (e) { }
+  })();
+</script>
+  <meta name="generator" content="Gridea Pro 1.4.0">
+  <title>UnityC#转dll | idea</title>
+  
+<meta property="og:title" content="UnityC#转dll" />
+<meta property="og:type" content="article" />
+
+
+<meta name="description" content="本节讲解怎样将Unity中我们写的代码，做成dll文件。 从.cs生成的dll文件，是没有加密的，可被随意破解。因此后面我们还会讲解怎样对该dll文件进行加密。 一、配置VS 首先，要确保你的VS安装了“.NET桌面开发”。若没有，则先安装一下。 否则，在用VS创建类库时，会发现没有类库选项（找不到完全匹配项）。 ![](/post-images/youdao-uni&amp;hellip;">
+<link rel="canonical" href="https://zhoujun2303.github.io/post/unityczhuan-dll/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"UnityC#转dll","url":"https://zhoujun2303.github.io/post/unityczhuan-dll/","description":"本节讲解怎样将Unity中我们写的代码，做成dll文件。 从.cs生成的dll文件，是没有加密的，可被随意破解。因此后面我们还会讲解怎样对该dll文件进行加密。 一、配置VS 首先，要确保你的VS安装了“.NET桌面开发”。若没有，则先安装一下。 否则，在用VS创建类库时，会发现没有类库选项（找不到完全匹配项）。 ![](/post-images/youdao-uni\u0026hellip;","datePublished":"2022-08-06T14:45:13+08:00","dateModified":"2026-06-17T10:11:00+08:00","author":{"@type":"Person","name":"JunZhou","url":"https://zhoujun2303.github.io/"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://zhoujun2303.github.io/images/avatar.png"},"name":"idea"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://zhoujun2303.github.io","name":"idea","position":1},{"@type":"ListItem","item":"https://zhoujun2303.github.io/post/unityczhuan-dll/","name":"UnityC#转dll","position":2}]}</script>
+<meta property="og:title" content="UnityC#转dll">
+<meta property="og:description" content="本节讲解怎样将Unity中我们写的代码，做成dll文件。 从.cs生成的dll文件，是没有加密的，可被随意破解。因此后面我们还会讲解怎样对该dll文件进行加密。 一、配置VS 首先，要确保你的VS安装了“.NET桌面开发”。若没有，则先安装一下。 否则，在用VS创建类库时，会发现没有类库选项（找不到完全匹配项）。 ![](/post-images/youdao-uni&amp;hellip;">
+<meta property="og:url" content="https://zhoujun2303.github.io/post/unityczhuan-dll/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="idea">
+<meta property="og:image" content="https://zhoujun2303.github.io/images/avatar.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://zhoujun2303.github.io/post/unityczhuan-dll/">
+<meta name="twitter:title" content="UnityC#转dll">
+<meta name="twitter:description" content="本节讲解怎样将Unity中我们写的代码，做成dll文件。 从.cs生成的dll文件，是没有加密的，可被随意破解。因此后面我们还会讲解怎样对该dll文件进行加密。 一、配置VS 首先，要确保你的VS安装了“.NET桌面开发”。若没有，则先安装一下。 否则，在用VS创建类库时，会发现没有类库选项（找不到完全匹配项）。 ![](/post-images/youdao-uni&amp;hellip;">
+<meta name="twitter:image" content="https://zhoujun2303.github.io/images/avatar.png">
+</head>
+<body class="flavor-theme">
+
+  <header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <div class="top-bar">
+
+      
+      <div class="top-bar__left">
+        
+        <a href="https://zhoujun2303.github.io" class="site-avatar-link" aria-label="返回首页">
+          <img class="site-avatar" src="/images/avatar.png" alt="idea" />
+        </a>
+        
+        <a href="https://zhoujun2303.github.io" class="site-name-link">idea</a>
+      </div>
+
+      
+      <nav class="top-bar__nav" id="sectionBar">
+        
+        
+        <a class="nav-item" href="/">首页</a>
+        
+        <a class="nav-item" href="/post">博客</a>
+        
+        <a class="nav-item" href="/memos">闪念</a>
+        
+        <a class="nav-item" href="/archives">归档</a>
+        
+        <a class="nav-item" href="/tags">标签</a>
+        
+        <a class="nav-item" href="/links">友链</a>
+        
+        <a class="nav-item" href="/post/about">关于</a>
+        
+        
+      </nav>
+
+      
+      <div class="top-bar__right">
+        <button class="btn-icon btn-search search-btn" id="btnSearch" type="button" aria-label="搜索">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-sun" id="themeToggleSun" type="button"
+          aria-label="切换到浅色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1C12.5523 1 13 1.44772 13 2V4C13 4.55228 12.5523 5 12 5C11.4477 5 11 4.55228 11 4V2C11 1.44772 11.4477 1 12 1Z"></path>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z"></path>
+            <path d="M13 20C13 19.4477 12.5523 19 12 19C11.4477 19 11 19.4477 11 20V22C11 22.5523 11.4477 23 12 23C12.5523 23 13 22.5523 13 22V20Z"></path>
+            <path d="M4.22282 4.22289C4.61335 3.83236 5.24651 3.83236 5.63704 4.22289L7.04704 5.63289C7.43756 6.02341 7.43756 6.65658 7.04704 7.0471C6.65651 7.43762 6.02335 7.43762 5.63283 7.0471L4.22282 5.6371C3.8323 5.24658 3.8323 4.61341 4.22282 4.22289Z"></path>
+            <path d="M18.367 16.9529C17.9765 16.5623 17.3433 16.5623 16.9528 16.9529C16.5623 17.3434 16.5623 17.9766 16.9528 18.3671L18.3628 19.7771C18.7533 20.1676 19.3865 20.1676 19.777 19.7771C20.1675 19.3866 20.1675 18.7534 19.777 18.3629L18.367 16.9529Z"></path>
+            <path d="M1 12C1 11.4477 1.44772 11 2 11H4C4.55228 11 5 11.4477 5 12C5 12.5523 4.55228 13 4 13H2C1.44772 13 1 12.5523 1 12Z"></path>
+            <path d="M20 11C19.4477 11 19 11.4477 19 12C19 12.5523 19.4477 13 20 13H22C22.5523 13 23 12.5523 23 12C23 11.4477 22.5523 11 22 11H20Z"></path>
+            <path d="M7.04704 16.9529C7.43756 17.3434 7.43756 17.9766 7.04704 18.3671L5.63704 19.7771C5.24651 20.1676 4.61335 20.1676 4.22282 19.7771C3.8323 19.3866 3.8323 18.7534 4.22283 18.3629L5.63283 16.9529C6.02335 16.5623 6.65651 16.5623 7.04704 16.9529Z"></path>
+            <path d="M19.777 5.6371C20.1675 5.24657 20.1675 4.61341 19.777 4.22289C19.3865 3.83236 18.7533 3.83236 18.3628 4.22289L16.9528 5.63289C16.5623 6.02341 16.5623 6.65658 16.9528 7.0471C17.3433 7.43762 17.9765 7.43762 18.367 7.0471L19.777 5.6371Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-moon" id="themeToggleMoon" type="button"
+          aria-label="切换到深色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C10.0222 2 8.08879 2.58649 6.4443 3.6853C4.79981 4.78412 3.51809 6.3459 2.76121 8.17317C2.00433 10.0004 1.8063 12.0111 2.19215 13.9509C2.578 15.8907 3.53041 17.6725 4.92894 19.0711C6.32746 20.4696 8.10929 21.422 10.0491 21.8079C11.9889 22.1937 13.9996 21.9957 15.8268 21.2388C17.6541 20.4819 19.2159 19.2002 20.3147 17.5557C21.4135 15.9112 22 13.9778 22 12C22 11.5955 21.7564 11.2309 21.3827 11.0761C21.009 10.9213 20.5789 11.0069 20.2929 11.2929C19.287 12.2988 17.9226 12.864 16.5 12.864C15.0774 12.864 13.713 12.2988 12.7071 11.2929C11.7012 10.287 11.136 8.92261 11.136 7.5C11.136 6.07739 11.7012 4.71304 12.7071 3.70711C12.9931 3.42111 13.0787 2.99099 12.9239 2.61732C12.7691 2.24364 12.4045 2 12 2ZM7.55544 5.34824C8.27036 4.87055 9.05353 4.51389 9.87357 4.28778C9.39271 5.27979 9.13604 6.37666 9.13604 7.5C9.13604 9.45304 9.91189 11.3261 11.2929 12.7071C12.6739 14.0881 14.547 14.864 16.5 14.864C17.6233 14.864 18.7202 14.6073 19.7122 14.1264C19.4861 14.9465 19.1295 15.7296 18.6518 16.4446C17.7727 17.7602 16.5233 18.7855 15.0615 19.391C13.5997 19.9965 11.9911 20.155 10.4393 19.8463C8.88743 19.5376 7.46197 18.7757 6.34315 17.6569C5.21447 16.538 4.4624 15.1126 4.15372 13.5607C3.84504 12.0089 4.00347 10.4003 4.60897 8.93853C5.21447 7.47672 6.23985 6.22729 7.55544 5.34824Z"></path>
+            <path d="M19 2C19.5523 2 20 2.44772 20 3V4H21C21.5523 4 22 4.44772 22 5C22 5.55228 21.5523 6 21 6H20V7C20 7.55228 19.5523 8 19 8C18.4477 8 18 7.55228 18 7V6H17C16.4477 6 16 5.55228 16 5C16 4.44772 16.4477 4 17 4H18V3C18 2.44772 18.4477 2 19 2Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon btn-nav-toggle mobile-only" id="btnNavToggle" type="button" aria-label="切换导航">
+          <div class="hamburger" id="hamburger">
+            <span class="hamburger__line hamburger__line--top"></span>
+            <span class="hamburger__line hamburger__line--bottom"></span>
+          </div>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+
+<div class="header-spacer"></div>
+
+<script>
+(function(){
+  var btn = document.getElementById('btnNavToggle');
+  var nav = document.getElementById('sectionBar');
+  var hamburger = document.getElementById('hamburger');
+  if (btn && nav) {
+    btn.addEventListener('click', function(){
+      nav.classList.toggle('top-bar__nav--open');
+      if (hamburger) hamburger.classList.toggle('is-active');
+    });
+    nav.querySelectorAll('.nav-item').forEach(function(item){
+      item.addEventListener('click', function(){
+        nav.classList.remove('top-bar__nav--open');
+        if (hamburger) hamburger.classList.remove('is-active');
+      });
+    });
+  }
+
+  var root = document.documentElement;
+  var applyTheme = function(theme, persist){
+    if (theme === 'light') {
+      root.classList.add('theme-light');
+    } else {
+      root.classList.remove('theme-light');
+    }
+    if (persist) {
+      try { localStorage.setItem('flavor-theme', theme); } catch (e) {}
+    }
+  };
+  document.querySelectorAll('.theme-toggle').forEach(function(el){
+    el.addEventListener('click', function(){
+      applyTheme(root.classList.contains('theme-light') ? 'dark' : 'light', true);
+    });
+  });
+})();
+</script>
+
+  <main class="site-main" role="main">
+    
+<article class="article-container">
+  <header class="article-header">
+    <h1 class="article-title">UnityC#转dll</h1>
+    <div class="article-meta">
+      
+      
+      <a href="/category/unity/" class="article-meta__category">Unity</a>
+      
+      
+      <span class="article-meta__sep">·</span>
+      
+      <span class="article-meta__item">2022-08-06</span>
+      
+      <span class="article-meta__sep">·</span>
+      <span class="article-meta__item">5 分钟阅读</span>
+      
+    </div>
+    
+    <div class="article-header__tags">
+      
+      <a href="/tag/unity/" class="tag-pill tag-pill--sm">Unity</a>
+      
+      <a href="/tag/dll/" class="tag-pill tag-pill--sm">Dll</a>
+      
+    </div>
+    
+  </header>
+
+  
+
+  <div class="article-content">
+    <p>本节讲解怎样将Unity中我们写的代码，做成dll文件。</p>
+<p>从.cs生成的dll文件，是没有加密的，可被随意破解。因此后面我们还会讲解怎样对该dll文件进行加密。</p>
+<p>一、配置VS</p>
+<p>首先，要确保你的VS安装了“.NET桌面开发”。若没有，则先安装一下。</p>
+<p>否则，在用VS创建类库时，会发现没有类库选项（找不到完全匹配项）。</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-01.png" alt="" /></p>
+<p><img src="/post-images/youdao-unityczhuan-dll-02.png" alt="" /></p>
+<p>二、创建类库</p>
+<p>Q：我们能不能直接从Unity双击脚本，打开VS，不像下面这样还要创建一个新VS项目啊？</p>
+<p>A：我们不能从Unity打开VS项目来生成dll文件，因为Unity打开的VS项目并不是类库项目，我们仍需要像下面这样来做。</p>
+<p>1、创建新项目</p>
+<p>启动VS2019，创建新项目</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-03.png" alt="" /></p>
+<p>2、选择类库</p>
+<p>选择C#、库，创建类库（.NET Framework）</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-04.png" alt="" /></p>
+<p>3、配置新项目</p>
+<p>项目名称，即为你的代码命名空间</p>
+<p>框架选择3.5即可（若你选了其他选项，也可在后面“四”进行更改）</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-05.png" alt="" /></p>
+<p>4、将VS的解决方案显示出来</p>
+<p>你的VS可能是这样的，VS中并没有解决方案。</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-06.png" alt="" /></p>
+<p><img src="/post-images/youdao-unityczhuan-dll-07.png" alt="" /></p>
+<p>三、添加代码</p>
+<p>注意：</p>
+<p>所有我们需要通过 dll 调用的函数，都需要设为 公有（public static）</p>
+<p>如果想要调用 Unity的API ，就需要导入 Unity 中的2个 DLL 到库中（否则不用）。</p>
+<p>1、导入 Unity 中的2个 DLL 到库中</p>
+<p>1、找到这两个dll文件的位置</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-08.png" alt="" /></p>
+<p>2、给库添加引用</p>
+<p>给我们创建的库，添加这两个dll文件的引用。方法是：</p>
+<p>按住ctrl可同时选择这两个dll文件–&gt;添加–&gt;确定</p>
+<p>2、添加我们的代码</p>
+<p>三个类：</p>
+<p>继承MonoBehaviour的类：可在dll文件下显示出该类，可将该类挂载到物体上</p>
+<p>不继承MonoBehaviour：dll文件下不显示</p>
+<pre><code class="language-csharp">using UnityEngine;
+
+namespace SARF
+{
+    public class Skode_00 : MonoBehaviour
+    {
+        /// &lt;summary&gt;
+        /// 对两个整数相加
+        /// &lt;/summary&gt;
+        public static int Addition(int parameter1, int parameter2)
+        {
+            return parameter1 + parameter2;
+        }
+
+        /// &lt;summary&gt;
+        /// 字符串拼接
+        /// &lt;/summary&gt;
+        public string Splice(string parameter1, string parameter2)
+        {
+            return parameter1 + parameter2;
+        }
+
+        /// &lt;summary&gt;
+        /// 输出文本 —— 颜色：绿色
+        /// &lt;/summary&gt;
+        /// &lt;param name=&quot;parameter&quot;&gt;字符串&lt;/param&gt;
+        public static void Print(string parameter)
+        {
+            Debug.Log($&quot;&lt;b&gt;&lt;color=lime&gt;&lt;size={12}&gt;{parameter}&lt;/size&gt;&lt;/color&gt;&lt;/b&gt;&quot;);
+        }
+    }
+
+    public class Skode_01 : MonoBehaviour
+    {
+
+    }
+
+    public class Skode_02
+    {
+
+    }
+}
+</code></pre>
+<p>一个脚本，可以写多个类。若类继承了MonoBehaviour，则该dll文件导入Unity后，dll文件下会出现该类，可将该类挂载到物体上。</p>
+<p>没继承MonoBehaviour的类，不会出现在dll下（不继承的可以写静态的类）。</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-09.png" alt="" /></p>
+<p>类Skode_00、Skode_01继承了MonoBehaviour</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-10.png" alt="" /></p>
+<p>没有类继承MonoBehaviour</p>
+<p>四、生成dll文件</p>
+<p>1、确定你的dll版本</p>
+<p>若你上方选的是3.5版本，则继续第二步即可。</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-11.png" alt="" /></p>
+<p>若不是，则需要改成Unity适用的3.5版本。</p>
+<p>方法是：</p>
+<p>右键“项目”–&gt;属性–&gt;目标框架：.3.5</p>
+<p>2、生成dll文件</p>
+<p>右键解决方案–&gt;生成解决方案</p>
+<p>3、找到dll文件</p>
+<p>直接右键你的脚本，打开所在文件夹</p>
+<p>bin/Debug：该文件夹中，就能找到你的dll文件。dll文件名称为你的命名空间名称。</p>
+<p><img src="/post-images/youdao-unityczhuan-dll-12.png" alt="" /></p>
+<p><img src="/post-images/youdao-unityczhuan-dll-13.png" alt="" /></p>
+<p>五、使用dll文件</p>
+<p>1、将该dll文件导入Unity</p>
+<p>将Skode_00挂载到物体上，第2步我们会用到它。</p>
+<p>2、写一个测试脚本，试试看！</p>
+<p>该脚本挂载到Skode_00物体上。</p>
+<pre><code class="language-csharp">using UnityEngine;
+using SARF;
+
+public class NewBehaviourScript : MonoBehaviour
+{
+    void Start()
+    {
+        Skode_00.Print(&quot;Hello&quot;);
+        print(Skode_00.Addition(1, 1));
+
+        //因为dll文件中该方法不是静态的，但继承了Mono，因此我们也可这样来调用不是静态的方法
+        GetComponent&lt;Skode_00&gt;().Splice(&quot;字符串1&quot;, &quot;----字符串2&quot;);
+    }
+}
+</code></pre>
+<p><img src="/post-images/youdao-unityczhuan-dll-14.png" alt="" /></p>
+<p>好啦，本届到此结束，再理一下思路：</p>
+<p>创建类库</p>
+<p>添加引用</p>
+<p>添加代码</p>
+<p>配置.Net框架版本</p>
+<p>生成解决方案输出dll</p>
+<p>导入Untiy使用~</p>
+
+  </div>
+
+  
+  <nav class="post-nav">
+    
+    <a href="/post/guan-yu-unitybuild-mo-ban-shi-yong/" class="post-nav-card post-nav-card--prev">
+      
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">上一篇</span>
+        <span class="post-nav-card__title">关于UnityBuild 模板使用</span>
+      </div>
+      <span class="post-nav-card__arrow">&larr;</span>
+    </a>
+    
+    
+    <a href="/post/an-zhuo-ying-yong-qian-ming-pei-zhi/" class="post-nav-card post-nav-card--next">
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">下一篇</span>
+        <span class="post-nav-card__title">安卓应用签名配置</span>
+      </div>
+      
+      <span class="post-nav-card__arrow">&rarr;</span>
+    </a>
+    
+  </nav>
+
+  
+  
+
+
+  
+    <section class="comment-section">
+  <h2 class="comment-section__title">评论</h2>
+  <div id="gitalk-container"></div>
+  <link rel="stylesheet" href="https://unpkg.com/gitalk/dist/gitalk.css">
+  <script src="https://unpkg.com/gitalk/dist/gitalk.min.js"></script>
+  <script>
+    var gitalk = new Gitalk({
+      clientID: 'ca79a66585e72af3bff6',
+      clientSecret: '4cf7eeea526df4a9d2fa6bfb14fcb3f135652731',
+      repo: 'zhoujun2303.github.io',
+      owner: 'zhoujun2303',
+      admin: ['zhoujun2303'],
+      id: location.pathname,
+      distractionFreeMode: false
+    });
+    gitalk.render('gitalk-container');
+  </script>
+</section>
+
+  
+
+
+
+</article>
+
+  </main>
+
+  <footer class="site-footer">
+  <div class="footer-inner">
+
+    
+    
+    <nav class="footer-nav" aria-label="页脚导航">
+      
+      <a class="footer-nav__link" href="/">首页</a>
+      
+      <a class="footer-nav__link" href="/post">博客</a>
+      
+      <a class="footer-nav__link" href="/memos">闪念</a>
+      
+      <a class="footer-nav__link" href="/archives">归档</a>
+      
+      <a class="footer-nav__link" href="/tags">标签</a>
+      
+      <a class="footer-nav__link" href="/links">友链</a>
+      
+      <a class="footer-nav__link" href="/post/about">关于</a>
+      
+    </nav>
+    
+
+    
+    <div class="footer-social">
+      
+      <a class="footer-social__link" href="https://github.com/ZhouJun2303" target="_blank" rel="noopener noreferrer"
+        aria-label="GitHub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+        </svg>
+      </a>
+      
+      
+      
+      <a class="footer-social__link" href="/feed.xml" aria-label="RSS">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.18 15.64a2.18 2.18 0 110 4.36 2.18 2.18 0 010-4.36zM4 4.44A15.56 15.56 0 0119.56 20h-2.83A12.73 12.73 0 004 7.27V4.44zm0 5.66a9.9 9.9 0 019.9 9.9h-2.83A7.07 7.07 0 004 12.93V10.1z"/>
+        </svg>
+      </a>
+    </div>
+
+    
+    <div class="footer-copyright">
+      <p>&copy; 2026 idea. All rights reserved.</p>
+    </div>
+
+    
+    
+    <div class="footer-custom">
+      Powered by <a href="https://github.com/ZhouJun2303/">胖胖</a>
+    </div>
+    
+
+    
+    <div class="footer-powered">
+      <span>Powered by <a href="https://gridea.pro" target="_blank" rel="noopener noreferrer">Gridea Pro</a></span>
+    </div>
+
+  </div>
+</footer>
+
+  
+  <div class="search-overlay" id="searchOverlay" style="display:none;">
+  <div class="search-modal">
+    <div class="search-header">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索文章..." autocomplete="off" />
+      <span class="search-kbd">&#8984;K</span>
+      <button class="search-close" id="searchClose" type="button" aria-label="关闭搜索">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<script src="/scripts/search.js"></script>
+  
+
+  
+
+  
+
+  
+
+<script>console.log("\n%c ✦ Gridea Pro v1.4.0 %c · Theme: flavor-theme v1.0.0 · https://gridea.pro %c\n","color:#fadfa3;background:#111111;padding:9px 14px;border-radius:4px 0 0 4px;font-weight:500;font-size:12px","color:#e05c00;background:#fff3ec;padding:9px 14px;border-radius:0 4px 4px 0;font-size:11px","")</script>
+</body>
+</html>

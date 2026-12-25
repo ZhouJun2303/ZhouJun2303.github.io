@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<link rel="stylesheet" href="/styles/main.min.css">
+
+
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+
+
+
+<style>:root { --heatmap-color: #39d353; }</style>
+
+
+
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('flavor-theme');
+      var theme = saved || 'dark';
+      if (theme === 'light') {
+        document.documentElement.classList.add('theme-light');
+      }
+    } catch (e) { }
+  })();
+</script>
+  <meta name="generator" content="Gridea Pro 1.4.0">
+  <title>Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度 | idea</title>
+  
+<meta property="og:title" content="Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度" />
+<meta property="og:type" content="article" />
+
+<meta property="og:image" content="/post-images/unity-asset-hotupdate-concept-map.svg" />
+
+
+<meta name="description" content="资源热更这块最大的沟通成本不在实现，而在名词。同一个词在不同框架里指不同文件，同一个文件在不同框架里叫不同名字：Addressables 叫 Catalog，YooAsset 里没有 Catalog 这个类却有一份 BuildinCatalog；Manifest 既可能是框架的运行时清单，也可能是 Unity 构建过程产出的一个副产物；而 DLC 干脆不是技术名词，是发行名词。 &amp;hellip;">
+<link rel="canonical" href="https://zhoujun2303.github.io/post/unity-asset-hotupdate-concepts-catalog-dlc/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度","url":"https://zhoujun2303.github.io/post/unity-asset-hotupdate-concepts-catalog-dlc/","description":"资源热更这块最大的沟通成本不在实现，而在名词。同一个词在不同框架里指不同文件，同一个文件在不同框架里叫不同名字：Addressables 叫 Catalog，YooAsset 里没有 Catalog 这个类却有一份 BuildinCatalog；Manifest 既可能是框架的运行时清单，也可能是 Unity 构建过程产出的一个副产物；而 DLC 干脆不是技术名词，是发行名词。 \u0026hellip;","image":"https://zhoujun2303.github.io/post-images/unity-asset-hotupdate-concept-map.svg","datePublished":"2026-09-24T21:10:00+08:00","dateModified":"2026-09-28T11:29:00+08:00","author":{"@type":"Person","name":"JunZhou","url":"https://zhoujun2303.github.io/"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://zhoujun2303.github.io/images/avatar.png"},"name":"idea"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://zhoujun2303.github.io","name":"idea","position":1},{"@type":"ListItem","item":"https://zhoujun2303.github.io/post/unity-asset-hotupdate-concepts-catalog-dlc/","name":"Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度","position":2}]}</script>
+<meta property="og:title" content="Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度">
+<meta property="og:description" content="资源热更这块最大的沟通成本不在实现，而在名词。同一个词在不同框架里指不同文件，同一个文件在不同框架里叫不同名字：Addressables 叫 Catalog，YooAsset 里没有 Catalog 这个类却有一份 BuildinCatalog；Manifest 既可能是框架的运行时清单，也可能是 Unity 构建过程产出的一个副产物；而 DLC 干脆不是技术名词，是发行名词。 &amp;hellip;">
+<meta property="og:url" content="https://zhoujun2303.github.io/post/unity-asset-hotupdate-concepts-catalog-dlc/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="idea">
+<meta property="og:image" content="https://zhoujun2303.github.io/post-images/unity-asset-hotupdate-concept-map.svg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://zhoujun2303.github.io/post/unity-asset-hotupdate-concepts-catalog-dlc/">
+<meta name="twitter:title" content="Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度">
+<meta name="twitter:description" content="资源热更这块最大的沟通成本不在实现，而在名词。同一个词在不同框架里指不同文件，同一个文件在不同框架里叫不同名字：Addressables 叫 Catalog，YooAsset 里没有 Catalog 这个类却有一份 BuildinCatalog；Manifest 既可能是框架的运行时清单，也可能是 Unity 构建过程产出的一个副产物；而 DLC 干脆不是技术名词，是发行名词。 &amp;hellip;">
+<meta name="twitter:image" content="https://zhoujun2303.github.io/post-images/unity-asset-hotupdate-concept-map.svg">
+</head>
+<body class="flavor-theme">
+
+  <header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <div class="top-bar">
+
+      
+      <div class="top-bar__left">
+        
+        <a href="https://zhoujun2303.github.io" class="site-avatar-link" aria-label="返回首页">
+          <img class="site-avatar" src="/images/avatar.png" alt="idea" />
+        </a>
+        
+        <a href="https://zhoujun2303.github.io" class="site-name-link">idea</a>
+      </div>
+
+      
+      <nav class="top-bar__nav" id="sectionBar">
+        
+        
+        <a class="nav-item" href="/">首页</a>
+        
+        <a class="nav-item" href="/post">博客</a>
+        
+        <a class="nav-item" href="/memos">闪念</a>
+        
+        <a class="nav-item" href="/archives">归档</a>
+        
+        <a class="nav-item" href="/tags">标签</a>
+        
+        <a class="nav-item" href="/links">友链</a>
+        
+        <a class="nav-item" href="/post/about">关于</a>
+        
+        
+      </nav>
+
+      
+      <div class="top-bar__right">
+        <button class="btn-icon btn-search search-btn" id="btnSearch" type="button" aria-label="搜索">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-sun" id="themeToggleSun" type="button"
+          aria-label="切换到浅色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1C12.5523 1 13 1.44772 13 2V4C13 4.55228 12.5523 5 12 5C11.4477 5 11 4.55228 11 4V2C11 1.44772 11.4477 1 12 1Z"></path>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z"></path>
+            <path d="M13 20C13 19.4477 12.5523 19 12 19C11.4477 19 11 19.4477 11 20V22C11 22.5523 11.4477 23 12 23C12.5523 23 13 22.5523 13 22V20Z"></path>
+            <path d="M4.22282 4.22289C4.61335 3.83236 5.24651 3.83236 5.63704 4.22289L7.04704 5.63289C7.43756 6.02341 7.43756 6.65658 7.04704 7.0471C6.65651 7.43762 6.02335 7.43762 5.63283 7.0471L4.22282 5.6371C3.8323 5.24658 3.8323 4.61341 4.22282 4.22289Z"></path>
+            <path d="M18.367 16.9529C17.9765 16.5623 17.3433 16.5623 16.9528 16.9529C16.5623 17.3434 16.5623 17.9766 16.9528 18.3671L18.3628 19.7771C18.7533 20.1676 19.3865 20.1676 19.777 19.7771C20.1675 19.3866 20.1675 18.7534 19.777 18.3629L18.367 16.9529Z"></path>
+            <path d="M1 12C1 11.4477 1.44772 11 2 11H4C4.55228 11 5 11.4477 5 12C5 12.5523 4.55228 13 4 13H2C1.44772 13 1 12.5523 1 12Z"></path>
+            <path d="M20 11C19.4477 11 19 11.4477 19 12C19 12.5523 19.4477 13 20 13H22C22.5523 13 23 12.5523 23 12C23 11.4477 22.5523 11 22 11H20Z"></path>
+            <path d="M7.04704 16.9529C7.43756 17.3434 7.43756 17.9766 7.04704 18.3671L5.63704 19.7771C5.24651 20.1676 4.61335 20.1676 4.22282 19.7771C3.8323 19.3866 3.8323 18.7534 4.22283 18.3629L5.63283 16.9529C6.02335 16.5623 6.65651 16.5623 7.04704 16.9529Z"></path>
+            <path d="M19.777 5.6371C20.1675 5.24657 20.1675 4.61341 19.777 4.22289C19.3865 3.83236 18.7533 3.83236 18.3628 4.22289L16.9528 5.63289C16.5623 6.02341 16.5623 6.65658 16.9528 7.0471C17.3433 7.43762 17.9765 7.43762 18.367 7.0471L19.777 5.6371Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon theme-toggle theme-toggle-moon" id="themeToggleMoon" type="button"
+          aria-label="切换到深色模式">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C10.0222 2 8.08879 2.58649 6.4443 3.6853C4.79981 4.78412 3.51809 6.3459 2.76121 8.17317C2.00433 10.0004 1.8063 12.0111 2.19215 13.9509C2.578 15.8907 3.53041 17.6725 4.92894 19.0711C6.32746 20.4696 8.10929 21.422 10.0491 21.8079C11.9889 22.1937 13.9996 21.9957 15.8268 21.2388C17.6541 20.4819 19.2159 19.2002 20.3147 17.5557C21.4135 15.9112 22 13.9778 22 12C22 11.5955 21.7564 11.2309 21.3827 11.0761C21.009 10.9213 20.5789 11.0069 20.2929 11.2929C19.287 12.2988 17.9226 12.864 16.5 12.864C15.0774 12.864 13.713 12.2988 12.7071 11.2929C11.7012 10.287 11.136 8.92261 11.136 7.5C11.136 6.07739 11.7012 4.71304 12.7071 3.70711C12.9931 3.42111 13.0787 2.99099 12.9239 2.61732C12.7691 2.24364 12.4045 2 12 2ZM7.55544 5.34824C8.27036 4.87055 9.05353 4.51389 9.87357 4.28778C9.39271 5.27979 9.13604 6.37666 9.13604 7.5C9.13604 9.45304 9.91189 11.3261 11.2929 12.7071C12.6739 14.0881 14.547 14.864 16.5 14.864C17.6233 14.864 18.7202 14.6073 19.7122 14.1264C19.4861 14.9465 19.1295 15.7296 18.6518 16.4446C17.7727 17.7602 16.5233 18.7855 15.0615 19.391C13.5997 19.9965 11.9911 20.155 10.4393 19.8463C8.88743 19.5376 7.46197 18.7757 6.34315 17.6569C5.21447 16.538 4.4624 15.1126 4.15372 13.5607C3.84504 12.0089 4.00347 10.4003 4.60897 8.93853C5.21447 7.47672 6.23985 6.22729 7.55544 5.34824Z"></path>
+            <path d="M19 2C19.5523 2 20 2.44772 20 3V4H21C21.5523 4 22 4.44772 22 5C22 5.55228 21.5523 6 21 6H20V7C20 7.55228 19.5523 8 19 8C18.4477 8 18 7.55228 18 7V6H17C16.4477 6 16 5.55228 16 5C16 4.44772 16.4477 4 17 4H18V3C18 2.44772 18.4477 2 19 2Z"></path>
+          </svg>
+        </button>
+        <button class="btn-icon btn-nav-toggle mobile-only" id="btnNavToggle" type="button" aria-label="切换导航">
+          <div class="hamburger" id="hamburger">
+            <span class="hamburger__line hamburger__line--top"></span>
+            <span class="hamburger__line hamburger__line--bottom"></span>
+          </div>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+
+<div class="header-spacer"></div>
+
+<script>
+(function(){
+  var btn = document.getElementById('btnNavToggle');
+  var nav = document.getElementById('sectionBar');
+  var hamburger = document.getElementById('hamburger');
+  if (btn && nav) {
+    btn.addEventListener('click', function(){
+      nav.classList.toggle('top-bar__nav--open');
+      if (hamburger) hamburger.classList.toggle('is-active');
+    });
+    nav.querySelectorAll('.nav-item').forEach(function(item){
+      item.addEventListener('click', function(){
+        nav.classList.remove('top-bar__nav--open');
+        if (hamburger) hamburger.classList.remove('is-active');
+      });
+    });
+  }
+
+  var root = document.documentElement;
+  var applyTheme = function(theme, persist){
+    if (theme === 'light') {
+      root.classList.add('theme-light');
+    } else {
+      root.classList.remove('theme-light');
+    }
+    if (persist) {
+      try { localStorage.setItem('flavor-theme', theme); } catch (e) {}
+    }
+  };
+  document.querySelectorAll('.theme-toggle').forEach(function(el){
+    el.addEventListener('click', function(){
+      applyTheme(root.classList.contains('theme-light') ? 'dark' : 'light', true);
+    });
+  });
+})();
+</script>
+
+  <main class="site-main" role="main">
+    
+<article class="article-container">
+  <header class="article-header">
+    <h1 class="article-title">Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度</h1>
+    <div class="article-meta">
+      
+      
+      <a href="/category/unity/" class="article-meta__category">Unity</a>
+      
+      
+      <span class="article-meta__sep">·</span>
+      
+      <span class="article-meta__item">2026-09-24</span>
+      
+      <span class="article-meta__sep">·</span>
+      <span class="article-meta__item">47 分钟阅读</span>
+      
+    </div>
+    
+    <div class="article-header__tags">
+      
+      <a href="/tag/unity/" class="tag-pill tag-pill--sm">Unity</a>
+      
+      <a href="/tag/kai-fa-gao-ji-zi-shen/" class="tag-pill tag-pill--sm">开发高级/资深</a>
+      
+      <a href="/tag/re-geng-xin/" class="tag-pill tag-pill--sm">热更新</a>
+      
+      <a href="/tag/zi-yuan-guan-li/" class="tag-pill tag-pill--sm">资源管理</a>
+      
+    </div>
+    
+  </header>
+
+  
+  <div class="article-feature">
+    <img src="/post-images/unity-asset-hotupdate-concept-map.svg" alt="Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度" />
+  </div>
+  
+
+  <div class="article-content">
+    <blockquote>
+<p>资源热更这块最大的沟通成本不在实现，而在<strong>名词</strong>。同一个词在不同框架里指不同文件，同一个文件在不同框架里叫不同名字：Addressables 叫 Catalog，YooAsset 里没有 Catalog 这个类却有一份 BuildinCatalog；<code>Manifest</code> 既可能是框架的运行时清单，也可能是 Unity 构建过程产出的一个副产物；而 DLC 干脆不是技术名词，是发行名词。</p>
+<p>这篇文章不按框架 API 组织，而是<strong>按名词组织</strong>：每个词先给一句话定义、再给它在文件系统里的落点、最后给“怎么验证它”。目标是下次看到别人文档里的一个词，能立刻判断它说的是哪一层，需要打开哪个文件。</p>
+<p>后半篇（<a href="#pack-rules">分包规则</a> 起）换一个视角：<strong>按机制组织</strong>——打包规则怎么决定粒度、粒度怎么影响请求 / 内存 / 热更、压缩怎么选、运行时怎么验证、优化怎么用 ROI 排序。每个结论都落到一个可执行的验收指标上。</p>
+</blockquote>
+<h2 id="目录">目录</h2>
+<table>
+<thead>
+<tr>
+<th>章节</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#version-trio">先分清三套版本号</a></td>
+<td>App 版本、资源版本、代码版本，混在一起就永远对不上</td>
+</tr>
+<tr>
+<td><a href="#package">Package：资源包</a></td>
+<td>它不是安装包；划分边界决定了后面所有能力的上限</td>
+</tr>
+<tr>
+<td><a href="#catalog">Catalog：清单目录</a></td>
+<td>三种语境下同名不同物，以及它的两种粒度</td>
+</tr>
+<tr>
+<td><a href="#manifest">Manifest：清单字段逐项</a></td>
+<td>AssetList / BundleList 每个字段的用途与坑</td>
+</tr>
+<tr>
+<td><a href="#bundle">Bundle：物理容器</a></td>
+<td>BundleName 与 FileName 的区别，依赖是双向的</td>
+</tr>
+<tr>
+<td><a href="#dlc">DLC：可下载内容</a></td>
+<td>为什么它不是技术概念，以及工程上怎么落地</td>
+</tr>
+<tr>
+<td><a href="#playmode">PlayMode 与资源的三层位置</a></td>
+<td>内置 / 沙盒 / 远端，以及各自的清理语义</td>
+</tr>
+<tr>
+<td><a href="#code-hotfix">代码热更的名词</a></td>
+<td>热更 DLL 与 AOT 补充元数据，两个 DLL 分工完全不同</td>
+</tr>
+<tr>
+<td><a href="#glossary">速查词表</a></td>
+<td>中英对照总表，可直接当交接文档用</td>
+</tr>
+<tr>
+<td><a href="#pack-rules">分包规则</a></td>
+<td>收集器、打包规则、共享包：三层机制与常见配置错误</td>
+</tr>
+<tr>
+<td><a href="#granularity">粒度与请求数</a></td>
+<td>“请求”是什么、两个极端的代价、共载聚类</td>
+</tr>
+<tr>
+<td><a href="#compression">压缩格式</a></td>
+<td>Uncompressed / LZMA / LZ4，以及双重压缩为什么无效</td>
+</tr>
+<tr>
+<td><a href="#load-memory">加载与内存</a></td>
+<td>加载 Bundle ≠ 资源进内存，卸载与引用计数</td>
+</tr>
+<tr>
+<td><a href="#hotupdate-cost">热更代价</a></td>
+<td>为什么是整包替换、改一张图要重下多少</td>
+</tr>
+<tr>
+<td><a href="#runtime-debug">运行时观测</a></td>
+<td>四种手段：调试器、Profiler、内存快照、API</td>
+</tr>
+<tr>
+<td><a href="#report-driven">报告驱动与 ROI</a></td>
+<td>指标分诊、ROI 排序、验收对照数</td>
+</tr>
+<tr>
+<td><a href="#inspect">怎么查：实操路径</a></td>
+<td>定位资源在哪个包、确认运行时用的哪个版本</td>
+</tr>
+<tr>
+<td><a href="#pitfalls">常见误解</a></td>
+<td>一整张“以为是 A 其实是 B”的对照表</td>
+</tr>
+<tr>
+<td><a href="#deliverables">落地清单</a></td>
+<td>接入新框架时要确认的问题</td>
+</tr>
+</tbody>
+</table>
+<p><a id="version-trio"></a></p>
+<h2 id="先分清三套版本号">先分清三套版本号</h2>
+<p>所有资源热更的排障，第一步都是“你到底在比哪个版本号”。这三套版本号的生命周期、比较方、更新代价都不一样。</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>典型字段 / 载体</th>
+<th>谁负责比较</th>
+<th>更新手段</th>
+<th>需要重新出包吗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>App 版本</strong></td>
+<td>原生 <code>versionName</code> / <code>versionCode</code>、强更配置</td>
+<td>启动时服务端下发</td>
+<td>应用商店覆盖安装</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td><strong>资源版本</strong></td>
+<td><code>PackageVersion</code>、<code>res_version.txt</code> 里的整数</td>
+<td>客户端与远端清单比对</td>
+<td>资源热更</td>
+<td>否</td>
+</tr>
+<tr>
+<td><strong>代码版本</strong></td>
+<td>热更程序集文件（如 <code>hlwd.game.bytes</code>）</td>
+<td>随资源版本一起走</td>
+<td>资源热更</td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+<p>三条必须记住的结论：</p>
+<ol>
+<li><strong>代码热更不是独立通道。</strong> 热更 DLL 就是被打进 Bundle 的一个资源，它走的是和贴图、预制体完全相同的版本比对和下载流程。所以“代码版本”实际是“资源版本”的一个子集，不要把它当第四套版本号去设计流程。</li>
+<li><strong>资源版本和 App 版本不是包含关系，是两条平行线。</strong> 一个 App 版本可以对应任意多个资源版本；但资源版本不能向下兼容到比它更老的 App 版本，除非你主动做了降级逻辑。</li>
+<li><strong>比较动作只有“相等 / 不等”，不要设计成大小比较。</strong> 资源版本用来寻址 CDN 目录（换版本换目录），不是用来判断“用户是不是落后了”。想做灰度、回滚，就换一份清单指向，而不是去比数字大小。</li>
+</ol>
+<blockquote>
+<p><strong>为什么先讲这个</strong>：后面所有名词——Package、Catalog、Manifest、Bundle——都存在“每个版本一份”的情况。分不清版本号，就会拿 A 版本的清单去解释 B 版本的报错。</p>
+</blockquote>
+<p><a id="package"></a></p>
+<h2 id="package资源包">Package：资源包</h2>
+<p><strong>一句话定义</strong>：一组资源的集合，拥有独立的清单、独立的版本号、独立的下载器与独立的缓存目录。</p>
+<p>最容易搞混的一点：<strong>Package 不是安装包。</strong> 安装包叫 APK / AAB / IPA，项目里通常叫“包体”；Package 是工程内部对资源的逻辑切分，一个安装包里可以有多个 Package。</p>
+<h3 id="一个-package-到底独立了什么">一个 Package 到底“独立”了什么</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>是否独立</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>清单文件</td>
+<td>✅</td>
+<td>每个 Package 一套，互不影响</td>
+</tr>
+<tr>
+<td>版本号</td>
+<td>✅</td>
+<td>可以单独涨版本，其他包不动</td>
+</tr>
+<tr>
+<td>下载任务</td>
+<td>✅</td>
+<td>可以有各自的并发与超时策略</td>
+</tr>
+<tr>
+<td>缓存目录</td>
+<td>✅</td>
+<td>可以单独清理、单独校验</td>
+</tr>
+<tr>
+<td>引用计数</td>
+<td>✅</td>
+<td>跨包引用需要显式依赖声明，不会自动共享</td>
+</tr>
+<tr>
+<td>CDN 目录</td>
+<td>✅</td>
+<td>通常按 <code>v{版本}/{包名}/</code> 分层</td>
+</tr>
+</tbody>
+</table>
+<h3 id="划分边界的常见口径">划分边界的常见口径</h3>
+<table>
+<thead>
+<tr>
+<th>切分维度</th>
+<th>适用场景</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主资源 / 非主资源</td>
+<td>控制首包体积</td>
+<td>首启需要一次完整清单比对</td>
+</tr>
+<tr>
+<td>语言</td>
+<td>多语言发行，按系统语言只下次需要的</td>
+<td>文案常被其他资源引用，容易跨包</td>
+</tr>
+<tr>
+<td>活动 / 赛季</td>
+<td>活动内容独立上下线、独立回滚</td>
+<td>活动数量多时清单数量爆炸</td>
+</tr>
+<tr>
+<td>DLC / 付费内容</td>
+<td>按需购买后下载</td>
+<td>需要处理授权与卸载</td>
+</tr>
+<tr>
+<td>清晰度 / 画质档</td>
+<td>高端机下高清资源</td>
+<td>同一资源存在多份，跨档不能复用</td>
+</tr>
+<tr>
+<td>平台</td>
+<td>桌面与移动格式不通用（如 BC 与 ASTC）</td>
+<td>这是硬约束，基本必须分</td>
+</tr>
+</tbody>
+</table>
+<p><strong>划分边界是架构决策，不是“顺手分个组”。</strong> 一旦按某个维度切了 Package，跨越这个边界的资源引用就会变成“跨包依赖”——它会带来加载时序、卸载粒度、清单复杂度三方面的额外成本。新项目建议先只切“必须切的”（平台、首包/非首包），把 DLC 这类业务维度留到有明确需求时再加。</p>
+<p><a id="catalog"></a></p>
+<h2 id="catalog清单目录">Catalog：清单目录</h2>
+<p>这是本文最容易读错的一个词，因为<strong>三种语境下都叫 Catalog，但不是同一个文件</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>语境</th>
+<th>名字</th>
+<th>实际文件</th>
+<th>回答什么问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Addressables</td>
+<td>Content Catalog</td>
+<td><code>catalog.json</code>、<code>catalog.hash</code>、<code>catalog_{时间戳}.json</code></td>
+<td>有哪些资源、地址是什么、在哪个 bundle、依赖谁</td>
+</tr>
+<tr>
+<td>YooAsset</td>
+<td>没有 Catalog 类，由两个文件分担</td>
+<td><code>BuildinCatalog.json</code>、<code>{Package}_{版本}.json</code></td>
+<td>内置带了哪些 bundle；资源到 bundle 的映射</td>
+</tr>
+<tr>
+<td>Unity 原生</td>
+<td><code>AssetBundleManifest</code></td>
+<td><code>OutputCache.manifest</code>（构建副产物）</td>
+<td>bundle 之间的依赖关系</td>
+</tr>
+</tbody>
+</table>
+<h3 id="通用语义catalog-是目录而且是两级的">通用语义：catalog 是“目录”，而且是两级的</h3>
+<p>抛开框架，catalog 这个词的本义是<strong>目录</strong>。而在资源框架里它有两个粒度，两者常被混为一谈：</p>
+<ol>
+<li><strong>清单的清单</strong>（对应 <code>BuildinCatalog</code>）：包里内置了哪些 Bundle、当前有哪些清单版本可用。它是“找清单”的入口。</li>
+<li><strong>资源的目录</strong>（对应 <code>Manifest</code> / Addressables Catalog 的主体）：某个资源地址 → 它属于哪个 Bundle → 它依赖哪些 Bundle。它是“找资源”的入口。</li>
+</ol>
+<p>所以当有人说“catalog 不对”，你要追问的是：<strong>是入口清单不对，还是资源映射不对？</strong> 这两个问题的排查路径完全不同。</p>
+<h3 id="一份真实的内置清单结构">一份真实的内置清单结构</h3>
+<pre><code>{
+  &quot;FileVersion&quot;: &quot;1.0.0&quot;,
+  &quot;PackageName&quot;: &quot;DefaultPackage&quot;,
+  &quot;PackageVersion&quot;: &quot;12&quot;,
+  &quot;Wrappers&quot;: [
+    {
+      &quot;BundleGUID&quot;: &quot;531607a7cd2af3b8a31565ec3f2d374c&quot;,
+      &quot;FileName&quot;: &quot;defaultpackage_assets_gamemain_scenes_531607a7cd2af3b8a31565ec3f2d374c.bundle&quot;
+    }
+  ]
+}
+</code></pre>
+<p>读这份文件的正确姿势是<strong>倒着读</strong>：先看 <code>PackageVersion</code>（当前内置到第几个版本），再看 <code>Wrappers</code> 里每个 <code>FileName</code> 是否真的存在于磁盘上。出现“清单说有这么个包，但磁盘上没有”的时候，问题就锁定在内置产物不完整，而不是下载逻辑。</p>
+<h3 id="hash-文件的作用">hash 文件的作用</h3>
+<p>清单旁边通常有一个同名 <code>.hash</code> 文件（或清单里带 Hash 字段）。它的唯一用途是：<strong>让客户端在不下载整个清单的情况下，判断清单有没有变。</strong></p>
+<ul>
+<li>只下 hash（极小的文件）→ 和本地比对 → 相同就跳过清单下载 → 直接进下载阶段。</li>
+<li>不同才下完整清单。</li>
+</ul>
+<p>这就是“每次启动都要检查更新，但流量消耗很小”的实现基础。反过来说，如果 hash 的生成逻辑和清单内容不匹配（例如清单被重新序列化但 hash 没重算），会出现<strong>永远认为需要更新</strong>的死循环。</p>
+<h3 id="必须记住的坑bundleid-是数组下标">必须记住的坑：BundleID 是数组下标</h3>
+<p>清单里代表 Bundle 的字段在很多框架里是<strong>整数 ID</strong>，它不是稳定标识符，而是<strong>同一份清单内 <code>BundleList</code> 数组的下标</strong>。</p>
+<pre><code class="language-powershell"># 给定一个 bundleID，反查是哪个 bundle
+$manifest = Get-Content .\DefaultPackage_12.json -Raw | ConvertFrom-Json
+$bundleId = 15
+$bundle   = $manifest.BundleList[$bundleId]
+$bundle.BundleName
+</code></pre>
+<p>由此推出两条结论：</p>
+<ul>
+<li><strong>这个 ID 一旦清单重建就会变</strong>，不能持久化、不能跨版本比较、不能写死在配置表里。</li>
+<li>排查时<strong>要拿同一份清单内部的 ID 去查</strong>，不要拿 A 版本的报错 ID 去 B 版本清单里找，那样必然对不上。</li>
+<li>反查“这个资源依赖了谁”的正确方式是读 <code>DependBundleIDs</code>（一组下标），再逐个映射回 <code>BundleList</code>。人眼读 JSON 很痛苦，<strong>优先用构建报告</strong>（见下节）。</li>
+</ul>
+<p><a id="manifest"></a></p>
+<h2 id="manifest清单字段逐项">Manifest：清单字段逐项</h2>
+<p>Manifest 是“资源目录”的本体。不同框架字段名不同，但结构高度一致：<strong>一张资源表 + 一张容器表，用 ID 互相引用。</strong></p>
+<p>以 YooAsset 的 PackageManifest 为例：</p>
+<h3 id="assetlist资源表">AssetList（资源表）</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+<th>注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Address</code></td>
+<td>逻辑地址，业务层加载时用</td>
+<td>默认用资源路径；配了可寻址规则后可能变成短名</td>
+</tr>
+<tr>
+<td><code>AssetPath</code></td>
+<td>工程内路径</td>
+<td>与 Address 同时存在时，需明确哪个是“对外契约”</td>
+</tr>
+<tr>
+<td><code>BundleID</code></td>
+<td>所属 Bundle</td>
+<td><strong>是下标</strong>，见上一节</td>
+</tr>
+<tr>
+<td><code>DependBundleIDs</code></td>
+<td>依赖的 Bundle 集合</td>
+<td>一组下标；共享资源会在这里指向 share 包</td>
+</tr>
+<tr>
+<td><code>Tags</code></td>
+<td>标签</td>
+<td>用于按标签批量下载、预加载</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bundlelist容器表">BundleList（容器表）</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+<th>注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BundleName</code></td>
+<td>逻辑名</td>
+<td>相对稳定，会体现打包目录结构</td>
+</tr>
+<tr>
+<td><code>FileName</code></td>
+<td>物理名</td>
+<td><code>BundleName_HashName.bundle</code>，含内容 Hash</td>
+</tr>
+<tr>
+<td><code>FileHash</code></td>
+<td>内容 Hash</td>
+<td>判断“这个包的内容变没变”的唯一依据</td>
+</tr>
+<tr>
+<td><code>FileCRC</code></td>
+<td>校验值</td>
+<td>下载完整性校验</td>
+</tr>
+<tr>
+<td><code>FileSize</code></td>
+<td>字节数</td>
+<td>用于下载进度与体积预算</td>
+</tr>
+<tr>
+<td><code>DependBundleIDs</code></td>
+<td>依赖的其他 Bundle</td>
+<td>加载一个包会先递归加载它</td>
+</tr>
+</tbody>
+</table>
+<h3 id="读法建议别读-json读构建报告">读法建议：别读 JSON，读构建报告</h3>
+<p>原始 JSON 适合程序读，不适合人读。构建过程通常会额外产出一份<strong>可读报告</strong>，包含四个部分：</p>
+<table>
+<thead>
+<tr>
+<th>报告区块</th>
+<th>内容</th>
+<th>什么时候看</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Summary</td>
+<td>整体统计：资源数、包数、总大小</td>
+<td>发现包体异常膨胀时</td>
+</tr>
+<tr>
+<td>AssetInfos</td>
+<td>每个资源：路径、所属包、依赖包</td>
+<td>查“这个资源被谁引用”</td>
+</tr>
+<tr>
+<td>BundleInfos</td>
+<td>每个包：逻辑名、物理名、依赖包、<strong>被谁依赖</strong>、包含哪些资源</td>
+<td>查共享包、查环形依赖</td>
+</tr>
+<tr>
+<td>IndependAssets</td>
+<td>没有任何包引用、也没被引用的独立资源</td>
+<td>查无用资源、查漏加入收集器的资源</td>
+</tr>
+</tbody>
+</table>
+<p>其中 <code>BundleInfos</code> 里的 <strong><code>ReferenceBundles</code>（被谁依赖）是最有价值的一列</strong>。原始 JSON 只存了“我依赖谁”（正向），要回答“谁依赖我”必须遍历全表构建反向索引——报告已经帮你算好了。</p>
+<p>判断一个共享包是否健康，就看它的 <code>ReferenceBundles</code> 数量：<strong>只有 1 个引用者的“共享包”，说明拆包规则切错了</strong>，它白白多了一次 IO 和一份清单开销。</p>
+<p><a id="bundle"></a></p>
+<h2 id="bundle物理容器">Bundle：物理容器</h2>
+<p><strong>Bundle 是磁盘上真实存在的文件</strong>，前面所有概念最终都要落到它身上。</p>
+<h3 id="两个名字别混用">两个名字，别混用</h3>
+<table>
+<thead>
+<tr>
+<th>名字</th>
+<th>形态</th>
+<th>稳定性</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BundleName</code></td>
+<td><code>defaultpackage_assets_gamemain_materials</code></td>
+<td>相对稳定</td>
+<td>日志、依赖分析、人工排查</td>
+</tr>
+<tr>
+<td><code>FileName</code></td>
+<td><code>defaultpackage_assets_gamemain_materials_abc123....bundle</code></td>
+<td>内容一变就变</td>
+<td>磁盘文件名、CDN 路径、缓存 key</td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么要带 Hash 后缀</strong>：因为要支持“同一路径下新旧内容共存”。如果文件名固定，CDN 缓存会给你旧文件；CM 部署新版本时也无法灰度。带 Hash 后，<code>abc123</code> 和 <code>def456</code> 是两个不同 URL，缓存互不干扰，代价是<strong>旧文件需要清理策略</strong>。</p>
+<h3 id="依赖是双向的">依赖是双向的</h3>
+<p>清单里存的是正向依赖（我依赖谁），但排查时经常需要反向信息（谁依赖我）：</p>
+<ul>
+<li><strong>共享资源的判定</strong>：一个材质被 10 个预制体引用 → 抽成 share 包 → 这 10 个包都会在 <code>DependBundleIDs</code> 里指向它。</li>
+<li><strong>卸载安全</strong>：卸载 A 包前要确认没有其他已加载包依赖它，否则会出现“资源凭空消失”。</li>
+<li><strong>环形依赖</strong>：A 依赖 B、B 又依赖 A，加载时死锁。这类问题在正向清单里很难看出来，看报告的反向列表反而一目了然。</li>
+</ul>
+<h3 id="命名规则会泄漏架构">命名规则会泄漏架构</h3>
+<p>BundleName 通常由“打包目录 + 资源类型”拼出来，例如：</p>
+<pre><code>defaultpackage_share_assets_gamemain_materials
+^^^^^^^^^^^^^ ^^^^^ ^^^^^ ^^^^^^^^^^^^^^
+   包名前缀    标记   目录路径      资源类型
+</code></pre>
+<p>所以<strong>看一个项目的 BundleName 分布，基本就能推断出它的打包策略</strong>：出现大量 <code>share</code> 前缀说明启用了共享包规则；目录层级很深说明按目录打包；同名资源出现在多个包名里说明收集器配置有重叠。</p>
+<p><a id="dlc"></a></p>
+<h2 id="dlc可下载内容">DLC：可下载内容</h2>
+<p><strong>DLC（Downloadable Content）是发行与商业概念，不是技术概念。</strong></p>
+<p>这句话是理解 DLC 的关键。在资源框架里你<strong>找不到任何叫 DLC 的 API</strong>——因为 DLC 描述的是“这个东西在产品上怎么卖、怎么交付”，而技术侧只提供“按需下载一组资源”这个能力。把 DLC 当技术名词去找，就会一直在文档里找不到答案。</p>
+<h3 id="dlc-与相邻概念的边界">DLC 与相邻概念的边界</h3>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>属于哪个维度</th>
+<th>回答的问题</th>
+<th>典型关注点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DLC</strong></td>
+<td>发行 / 商业</td>
+<td>主包之外，用户按需购买或获取的内容单元是什么</td>
+<td>定价、授权、上下架、评级</td>
+</tr>
+<tr>
+<td><strong>热更（Patch）</strong></td>
+<td>交付机制</td>
+<td>已发布的内容怎么替换成新版本</td>
+<td>版本比对、差异下载、回滚</td>
+</tr>
+<tr>
+<td><strong>分包（Split）</strong></td>
+<td>包体结构</td>
+<td>首包放什么、其余按什么边界拆出去</td>
+<td>首包体积、下载时机</td>
+</tr>
+<tr>
+<td><strong>Package</strong></td>
+<td>技术实现单元</td>
+<td>实现上述目标时，资源按什么边界分组成独立清单</td>
+<td>清单数量、跨包依赖</td>
+</tr>
+</tbody>
+</table>
+<p>一句话概括四者关系：<strong>DLC 是一类需求，分包是实现它的包体结构策略，Package 是落地时的技术单元，热更是让它们能被持续更新的机制。</strong></p>
+<h3 id="技术侧怎么落地一个-dlc">技术侧怎么落地一个 DLC</h3>
+<p>既然没有 API，落地方式就是组合既有能力，通常需要同时满足下面几条：</p>
+<ol>
+<li><strong>独立 Package</strong>：DLC 内容单独一个 Package（或一组），独立清单、独立版本号——这样才能“用户没买就不下载”。</li>
+<li><strong>独立下载入口</strong>：不进入默认启动下载流程，只在用户触发时（购买成功、点了某个入口）才开始下载。</li>
+<li><strong>两道门：可达 + 授权</strong>。技术上“资源下载完了”和“用户有权访问”是两件独立的事。很多线上事故是<strong>资源已经能加载，但授权状态没同步</strong>，于是未购买用户通过其他入口意外加载到了内容。不要用“资源没下载”来当权限校验。</li>
+<li><strong>卸载与回收</strong>：DLC 是第一个真正需要“用户主动卸载”的场景，要能清理清单与缓存，且不影响主包。</li>
+<li><strong>回滚与下架</strong>：DLC 下架时，已经买过的用户要能继续用（点对点服务），没买过的不能再看到入口。这要求版本清单支持“指向旧清单”。</li>
+<li><strong>依赖交叉</strong>：DLC 与主包互相引用时，谁先加载？主包更新后 DLC 的清单是否过期？这是 DLC 方案里最容易出问题的一环。</li>
+</ol>
+<h3 id="平台差异同一套技术不同的约束">平台差异（同一套技术，不同的约束）</h3>
+<table>
+<thead>
+<tr>
+<th>平台</th>
+<th>主要约束</th>
+<th>对 DLC 的影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Android（AAB）</td>
+<td>有分片机制，但资源分片与资源配置是两套东西</td>
+<td>原生分片不能替代资源 DLC 方案</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>审核对“下载后可改变功能”的内容敏感</td>
+<td>内容形态与文案要提前对齐审核口径</td>
+</tr>
+<tr>
+<td>PC / 主机商店</td>
+<td>有正式的 DLC SKU 与授权体系（Entitlement）</td>
+<td>商业侧的 DLC 与技术侧的资源包要建立映射表</td>
+</tr>
+<tr>
+<td>微信小游戏等</td>
+<td>有明确的分包数量与体积上限</td>
+<td>“DLC” 实际是分包能力的重新组合，不能照搬移动端结论</td>
+</tr>
+</tbody>
+</table>
+<p><strong>结论：DLC 方案 = 发行策略 + 包体结构 + 资源框架能力三者的组合。</strong> 三方任何一方没对齐，都会出现“技术做完了但商业侧不理解”或“商业卖完了但技术下不下去”的情况。</p>
+<p><a id="playmode"></a></p>
+<h2 id="playmode-与资源的三层位置">PlayMode 与资源的三层位置</h2>
+<p>同一份资源在运行时可能来自三个地方，<strong>PlayMode 决定它们的优先级和组合方式</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>资源来源</th>
+<th>典型用途</th>
+<th>关键差异</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Editor 模拟模式</td>
+<td>直接读 AssetDatabase</td>
+<td>日常开发</td>
+<td>不走 Bundle，加载行为与真机不同</td>
+</tr>
+<tr>
+<td>离线模式</td>
+<td>只读内置（StreamingAssets）</td>
+<td>单机、无网、首包自包含产品</td>
+<td>完全不请求远端，也无法热更</td>
+</tr>
+<tr>
+<td>联机模式（HostPlay）</td>
+<td>内置 + 沙盒缓存 + 远端</td>
+<td>绝大多数热更产品</td>
+<td>三层按优先级查找，沙盒覆盖内置</td>
+</tr>
+<tr>
+<td>Web 模式</td>
+<td>远端 HTTP 直读</td>
+<td>小游戏、WebGL</td>
+<td>无本地缓存概念，依赖浏览器缓存</td>
+</tr>
+</tbody>
+</table>
+<h3 id="三层位置与清理语义">三层位置与清理语义</h3>
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>物理路径</th>
+<th>内容</th>
+<th>谁会清它</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>内置</strong></td>
+<td><code>StreamingAssets</code> 下</td>
+<td>随包发布的清单与 Bundle</td>
+<td>只能靠覆盖安装更新</td>
+</tr>
+<tr>
+<td><strong>沙盒</strong></td>
+<td><code>persistentDataPath</code> 下</td>
+<td>热更下载下来的清单与 Bundle、版本记录</td>
+<td>应用自身策略；覆盖安装/重装会清</td>
+</tr>
+<tr>
+<td><strong>远端</strong></td>
+<td>CDN，通常 <code>v{版本}/{包名}/</code></td>
+<td>权威清单与 Bundle</td>
+<td>由 CM 部署流程控制</td>
+</tr>
+</tbody>
+</table>
+<p>这里面有两个必须理解的行为：</p>
+<ol>
+<li><strong>沙盒的生效方式是把内置清单“复制”过来再更新。</strong> 首启时如果沙盒为空，框架会把内置清单复制进沙盒，然后在沙盒那份上继续做增量更新。这解释了为什么首启离线也能跑——它读的是内置产物，而不是远端。</li>
+<li><strong>覆盖安装会清沙盒。</strong> 用户覆盖安装新 App 版本后，沙盒里的清单与 Bundle 可能被清掉，于是回到“用内置清单 + 重新下载”。如果新 App 版本内置的是老清单，用户就会<strong>先回退到老版本资源，再更新上去</strong>——这段窗口期是线上 bug 的高发期，尤其是“覆盖安装后必须重启一次才正常”这类问题。</li>
+</ol>
+<h3 id="版本记录文件">版本记录文件</h3>
+<p>热更流程通常会在沙盒里留一个极小的版本文件（例如一行整数），记录“上次成功更新到哪个资源版本”。</p>
+<ul>
+<li>它的作用是<strong>下次启动的目标基线</strong>，避免每次都从头比对清单。</li>
+<li>它必须<strong>在下载全部成功之后才写入</strong>。写早了会出现“版本号是新的，资源还是旧的”这种最难查的状态：清单说资源都在，实际加载的是旧内容。</li>
+<li>它和远端不一致时，不要直接报错退出，而是<strong>重新走一次完整比对</strong>，这是最常见的自愈路径。</li>
+</ul>
+<p><a id="code-hotfix"></a></p>
+<h2 id="代码热更的名词">代码热更的名词</h2>
+<p>代码热更会额外引入几个词，其中最容易被混为一谈的是：<strong>热更 DLL</strong> 和 <strong>AOT 补充元数据</strong>。两者都是 <code>.bytes</code> 文件、都放在资源里、都由同一份清单管理，但职责完全不同。</p>
+<table>
+<thead>
+<tr>
+<th>名词</th>
+<th>是什么</th>
+<th>数量</th>
+<th>何时需要更新</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>热更程序集</strong></td>
+<td>被编译成热更 DLL 的业务代码（Hotfix 层）</td>
+<td>通常 1 个</td>
+<td>业务逻辑改动时</td>
+</tr>
+<tr>
+<td><strong>AOT 补充元数据</strong></td>
+<td>AOT 程序集在热更代码里被泛型实例化时需要的元数据</td>
+<td>一组</td>
+<td><strong>AOT 层改动、或热更代码新用了 AOT 泛型时</strong></td>
+</tr>
+<tr>
+<td><strong>link.xml</strong></td>
+<td>告诉裁剪器“这些类型/方法不要裁掉”</td>
+<td>1 个</td>
+<td>反射、序列化、泛型被裁剪导致运行时才报错时</td>
+</tr>
+<tr>
+<td><strong>AOT 泛型引用收集产物</strong></td>
+<td>构建时扫出来的“热更代码实际用到的 AOT 泛型组合”</td>
+<td>1 个</td>
+<td>与 AOT 补充元数据配套</td>
+</tr>
+</tbody>
+</table>
+<p>关键推论：</p>
+<ul>
+<li><strong>只要热更代码新用到一个 AOT 泛型组合，就必须更新补充元数据。</strong> 这是“代码热更上去后，只有某个功能崩溃，报 <code>ExecutionEngineException</code> / <code>Attempting to call method ... for which no ahead of time code was provided</code>”这类问题的根因。</li>
+<li><strong>AOT 层改动无法热更。</strong> 它只存在于 App 版本里。所以架构上要把“AOT 尽可能薄”当作硬约束——AOT 越厚，需要强更的改动就越多。</li>
+<li>加载顺序必须是<strong>先补元数据、后加载热更程序集</strong>。顺序反了会在加载阶段就失败。</li>
+</ul>
+<p><a id="glossary"></a></p>
+<h2 id="速查词表">速查词表</h2>
+<table>
+<thead>
+<tr>
+<th>名词</th>
+<th>英文 / 常见写法</th>
+<th>一句话定义</th>
+<th>常见落点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资源包</td>
+<td>Package</td>
+<td>一组资源的集合，独立清单 + 独立版本号</td>
+<td>框架名称空间下的 Package 对象</td>
+</tr>
+<tr>
+<td>清单目录</td>
+<td>Catalog</td>
+<td>“目录”的总称；两级粒度见正文</td>
+<td><code>catalog.json</code> / <code>BuildinCatalog.json</code></td>
+</tr>
+<tr>
+<td>内置清单</td>
+<td>BuildinCatalog</td>
+<td>包里内置的 Bundle 与清单版本索引</td>
+<td><code>StreamingAssets</code> 下</td>
+</tr>
+<tr>
+<td>资源清单</td>
+<td>Manifest / PackageManifest</td>
+<td>资源地址到 Bundle 的映射表</td>
+<td><code>{Package}_{版本}.json</code></td>
+</tr>
+<tr>
+<td>摘要文件</td>
+<td><code>.hash</code></td>
+<td>用来快速判断清单是否变化</td>
+<td>清单同目录</td>
+</tr>
+<tr>
+<td>资源</td>
+<td>Asset</td>
+<td>最小的加载单位</td>
+<td>工程内资源路径</td>
+</tr>
+<tr>
+<td>地址</td>
+<td>Address / Location</td>
+<td>业务层加载时用的逻辑名</td>
+<td>清单的 <code>Address</code> 字段</td>
+</tr>
+<tr>
+<td>容器</td>
+<td>Bundle / AssetBundle</td>
+<td>磁盘上的物理包文件</td>
+<td><code>*.bundle</code></td>
+</tr>
+<tr>
+<td>逻辑名</td>
+<td>BundleName</td>
+<td>相对稳定的包名</td>
+<td>清单的 <code>BundleName</code> 字段</td>
+</tr>
+<tr>
+<td>物理名</td>
+<td>FileName</td>
+<td>带内容 Hash 的真实文件名</td>
+<td>CDN 路径、本地缓存</td>
+</tr>
+<tr>
+<td>共享包</td>
+<td>Share Bundle</td>
+<td>被多个包共同依赖的包</td>
+<td>BundleName 含 share 标识</td>
+</tr>
+<tr>
+<td>正向依赖</td>
+<td>DependBundles</td>
+<td>我依赖谁</td>
+<td>清单的 <code>DependBundleIDs</code></td>
+</tr>
+<tr>
+<td>反向依赖</td>
+<td>ReferenceBundles</td>
+<td>谁依赖我（需构建反向索引）</td>
+<td>构建报告的 BundleInfos</td>
+</tr>
+<tr>
+<td>可下载内容</td>
+<td>DLC</td>
+<td>主包之外按需获取的内容单元（发行概念）</td>
+<td>无 API，用独立 Package 落地</td>
+</tr>
+<tr>
+<td>热更</td>
+<td>Patch / HotUpdate</td>
+<td>把已发布内容替换为新版本的机制</td>
+<td>版本比对 + 下载</td>
+</tr>
+<tr>
+<td>分包</td>
+<td>Split</td>
+<td>首包与其余内容的包体划分策略</td>
+<td>收集器与打包规则</td>
+</tr>
+<tr>
+<td>首包</td>
+<td>Buildin / Base</td>
+<td>随安装包一起发出的内容</td>
+<td><code>StreamingAssets</code></td>
+</tr>
+<tr>
+<td>沙盒</td>
+<td>persistentDataPath / Sandbox</td>
+<td>热更内容的本地落地目录</td>
+<td>可写目录</td>
+</tr>
+<tr>
+<td>播发模式</td>
+<td>PlayMode</td>
+<td>决定资源来源组合的运行模式</td>
+<td>框架初始化参数</td>
+</tr>
+<tr>
+<td>内容校验</td>
+<td>CRC / Hash</td>
+<td>下载完整性与内容变更判定</td>
+<td>清单字段</td>
+</tr>
+<tr>
+<td>构建报告</td>
+<td>Report</td>
+<td>人可读的构建产物说明</td>
+<td><code>*.report</code></td>
+</tr>
+<tr>
+<td>强更</td>
+<td>Force Update</td>
+<td>必须覆盖安装才能继续使用</td>
+<td>App 版本号比对</td>
+</tr>
+<tr>
+<td>授权</td>
+<td>Entitlement</td>
+<td>用户是否有权访问某内容</td>
+<td>服务端 / 商店侧</td>
+</tr>
+</tbody>
+</table>
+<p><a id="pack-rules"></a></p>
+<h2 id="分包规则三层机制">分包规则：三层机制</h2>
+<p><strong>一句话定义</strong>：分包规则不是一条规则，而是<strong>三层机制的叠加</strong>——收集器决定“哪些资源进哪个组”，打包规则决定“组内资源怎么变成 bundle 文件”，共享包规则与依赖闭包决定“bundle 之间怎么互相引用”。</p>
+<p>理解这三层，才能解释“为什么我只是改了一个目录名，产物结构全变了”。</p>
+<h3 id="第一层收集器collector">第一层：收集器（Collector）</h3>
+<p>收集器回答“这个目录下的资源，归谁管”。它以<strong>目录为单位</strong>配置，一个收集器绑定一段工程路径。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>作用</th>
+<th>典型取值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>收集路径</td>
+<td>扫哪个目录</td>
+<td><code>Assets/GameMain/...</code></td>
+</tr>
+<tr>
+<td>收集类型</td>
+<td>主资源 / 静态资源 / 依赖资源</td>
+<td>Main / Static / Depend</td>
+</tr>
+<tr>
+<td>地址规则</td>
+<td>业务加载时用什么字符串</td>
+<td>按文件名 / 按工程路径 / 按 GUID / 按组+文件名</td>
+</tr>
+<tr>
+<td>打包规则</td>
+<td>组内怎么切 bundle</td>
+<td>见第二层</td>
+</tr>
+<tr>
+<td>筛选规则</td>
+<td>目录里只收哪类资源</td>
+<td>全部 / 场景 / 预制体 / 精灵</td>
+</tr>
+<tr>
+<td>忽略规则</td>
+<td>哪些文件跳过</td>
+<td>常规忽略（<code>.</code>、<code>~</code> 开头）/ 关闭忽略</td>
+</tr>
+<tr>
+<td>标签</td>
+<td>用于按标签批量下载</td>
+<td>业务自定义（如 <code>preload</code>）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>收集类型是这里最容易用错的一格</strong>：它表达的是“这个资源是内容本身，还是别人的依赖”。分错会导致共享资源被重复打进多个包——这类问题在报告里表现为“同一资源出现在多个包中”。</p>
+<h3 id="第二层打包规则packrule">第二层：打包规则（PackRule）</h3>
+<p>打包规则决定“组内的资源怎么切成文件”。这是粒度控制的<strong>唯一旋钮</strong>，掌握下面这几档就够用：</p>
+<table>
+<thead>
+<tr>
+<th>打包规则</th>
+<th>切法</th>
+<th>粒度</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>按目录打包</td>
+<td>一个目录一个 bundle，含子目录</td>
+<td>中</td>
+<td>默认；目录结构恰好约等于生命周期时用</td>
+</tr>
+<tr>
+<td>按顶层目录打包</td>
+<td>只按最上层目录切，子目录合并</td>
+<td>粗</td>
+<td>目录层级过深、想减少包数</td>
+</tr>
+<tr>
+<td>按文件单独打包</td>
+<td>一个资源一个 bundle</td>
+<td>最细</td>
+<td>需要独立热更 / 独立卸载的大资源</td>
+</tr>
+<tr>
+<td>按收集器打包</td>
+<td>一个收集器一个 bundle</td>
+<td>粗</td>
+<td>整块内容要整体上下线</td>
+</tr>
+<tr>
+<td>按组打包</td>
+<td>一个收集器组一个 bundle</td>
+<td>最粗</td>
+<td>极小项目或强制整包</td>
+</tr>
+<tr>
+<td>按原始文件打包</td>
+<td>原始文件各自成包、不改名</td>
+<td>最细</td>
+<td>视频、下载器管理的二进制</td>
+</tr>
+<tr>
+<td>按着色器打包</td>
+<td>Shader 集中到一个包</td>
+<td>特例</td>
+<td>配合自动收集 Shader</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键认知：打包规则的粒度 = 热更粒度 = 卸载粒度。</strong> 一个 bundle 无法只更新其中一部分，也无法只卸载其中一部分。</p>
+<h3 id="第三层共享包与依赖闭包">第三层：共享包与依赖闭包</h3>
+<p>前两层只决定“哪些资源在一起”，第三层决定“它们怎么互相引用”。</p>
+<ul>
+<li><strong>共享包规则</strong>：当一个资源被多个收集器 / 多个包引用时，把它单独抽成一个 <code>share</code> 包，其余包以“依赖”的方式指向它。开启后产物里会出现 <code>..._share_assets_...</code> 这类包名；关闭则共享资源会被并进第一个引用它的包里。</li>
+<li><strong>依赖闭包</strong>：加载一个包时，框架会<strong>递归加载它依赖的所有包</strong>。所以“加载一个资源的实际代价” = 该资源所在包 + 其依赖闭包的总体积，而不是那个包本身的大小。</li>
+</ul>
+<p>这两条一起解释了报告里最有价值的一列——反向依赖（被谁依赖）：它是判断共享是否合理的唯一依据。</p>
+<h3 id="从产物反推规则">从产物反推规则</h3>
+<p>BundleName 是规则的“打印输出”。看名字基本能还原配置：</p>
+<pre><code>defaultpackage_share_assets_gamemain_fonts
+^^^^^^^^^^^^ ^^^^^ ^^^^^ ^^^^^^^^^^^^^^
+   包名        共享  目录    资源类型
+</code></pre>
+<ul>
+<li>大量 <code>share</code> 前缀 → 开了共享包规则。</li>
+<li>名字里目录层级很深 → 用的是按目录打包。</li>
+<li>同名资源出现在多个包名里 → 收集器路径重叠或收集类型分错。</li>
+</ul>
+<h3 id="常见配置错误">常见配置错误</h3>
+<table>
+<thead>
+<tr>
+<th>症状</th>
+<th>根因</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一资源被打进多个包</td>
+<td>收集类型分错（该 Depend 的填了 Main），或收集器路径重叠</td>
+<td>修正收集类型、去重路径</td>
+</tr>
+<tr>
+<td>只有一个引用者的 share 包</td>
+<td>打包规则切太细，把独占资源也拆了</td>
+<td>合并回引用方</td>
+</tr>
+<tr>
+<td>包多得离谱</td>
+<td>用“按文件单独打包”扫了一个大目录</td>
+<td>换成按目录 / 按顶层目录</td>
+</tr>
+<tr>
+<td>改一处资产，大量包变 hash</td>
+<td>共享包把无关资源捆在一起</td>
+<td>按生命周期重切共享包</td>
+</tr>
+</tbody>
+</table>
+<p><a id="granularity"></a></p>
+<h2 id="粒度从一个包到每资源一包">粒度：从一个包到每资源一包</h2>
+<p><strong>一句话定义</strong>：粒度就是“一次打包产出的 bundle 有多粗”。它是所有资源问题的总开关——<strong>请求数、峰值内存、卸载能力、热更体积，四个指标全部由它决定，而且方向互相冲突</strong>。</p>
+<h3 id="先明确请求request是什么">先明确“请求（Request）”是什么</h3>
+<p>一次请求 = <strong>加载一个 bundle 文件</strong> = 一次文件 IO（本地）或一次 HTTP GET（远端）。</p>
+<p>它和资源数是两个维度：</p>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>单位</th>
+<th>一个真实项目的量级</th>
+<th>决定因素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资源数</td>
+<td>个</td>
+<td>6852</td>
+<td>工程内容量</td>
+</tr>
+<tr>
+<td>包数</td>
+<td>个</td>
+<td>621</td>
+<td>打包规则</td>
+</tr>
+<tr>
+<td>首次加载请求数</td>
+<td>次</td>
+<td>≤ 621</td>
+<td>包数（已加载的包不重复请求）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>加载 100 个资源，如果它们都在同一个包里，只产生 1 次请求；如果分在 100 个包里，就是 100 次请求。</strong> 请求的代价不在“传输”（本地 IO 几乎免费），而在每次请求的固定开销：打开文件、读索引、建 bundle 对象、走一遍依赖解析。</p>
+<p>远端场景下请求更贵，因为每个请求都带 HTTP 往返。所以要分清两类病：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>受什么影响</th>
+<th>该用什么手段治</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>下载总量</td>
+<td>包的实际字节数</td>
+<td>减资源、换压缩格式、提高压缩率</td>
+</tr>
+<tr>
+<td>请求数</td>
+<td>包的个数</td>
+<td>合并小包、减少碎片</td>
+</tr>
+<tr>
+<td>首加载延迟</td>
+<td>请求数 + 压缩格式</td>
+<td>合并小包、LZ4</td>
+</tr>
+<tr>
+<td>峰值内存</td>
+<td>最大单包体积 + 压缩格式</td>
+<td>拆分大包、LZ4</td>
+</tr>
+</tbody>
+</table>
+<h3 id="两个极端的完整代价">两个极端的完整代价</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>全部一个包</th>
+<th>每资源一个包</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>请求数</td>
+<td>1</td>
+<td>≈ 资源数（上例约 6600+）</td>
+</tr>
+<tr>
+<td>重复资源</td>
+<td>无（天然无重复）</td>
+<td>无（但依赖会被拆散）</td>
+</tr>
+<tr>
+<td>固定开销</td>
+<td>最低（只有一份 header / 索引 / TypeTree）</td>
+<td>最高（每包都有一份）</td>
+</tr>
+<tr>
+<td>卸载粒度</td>
+<td><strong>无</strong>（要么全在，要么全没）</td>
+<td>每个资源独立</td>
+</tr>
+<tr>
+<td>热更体积</td>
+<td><strong>全量</strong>（改一个字节重下整包）</td>
+<td>最小（只重下改动的那一个）</td>
+</tr>
+<tr>
+<td>构建耗时</td>
+<td>最短</td>
+<td>最长</td>
+</tr>
+<tr>
+<td>压缩率</td>
+<td>最高（大文件上下文长）</td>
+<td>最低（小文件压不动）</td>
+</tr>
+<tr>
+<td>加载延迟</td>
+<td>首包最大，之后最省</td>
+<td>每次都有请求开销</td>
+</tr>
+<tr>
+<td>失败影响面</td>
+<td>一个包坏了，全游戏不可用</td>
+<td>单点故障</td>
+</tr>
+<tr>
+<td>适用场景</td>
+<td>一次性小内容、原型验证</td>
+<td>大资源按需下载</td>
+</tr>
+</tbody>
+</table>
+<p>两个极端都能用，但都只在<strong>特定场景</strong>下才是对的。绝大多数项目要的是中间态。</p>
+<h3 id="中间态按共载聚类切">中间态：按“共载聚类”切</h3>
+<p>中间态的原则只有一句：<strong>让 bundle 的边界等于资源生命周期的边界。</strong></p>
+<p>判据是“<strong>这些资源会不会在同一时间被同一功能加载、又在同一时间一起不用了</strong>”。会，就放一个包；不会，就切开。</p>
+<table>
+<thead>
+<tr>
+<th>分层</th>
+<th>特征</th>
+<th>典型资源</th>
+<th>建议粒度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>常驻层</td>
+<td>全程不卸载</td>
+<td>主界面图集、公共 Shader、字体</td>
+<td>合并成少数几个包</td>
+</tr>
+<tr>
+<td>场景层</td>
+<td>进出场景 / 功能时整体装卸</td>
+<td>一个关卡、一个模块的资源</td>
+<td>一个功能一个包或几个包</td>
+</tr>
+<tr>
+<td>单体层</td>
+<td>大且按需</td>
+<td>高清立绘、BGM、视频、大图集</td>
+<td>一个资源一个包</td>
+</tr>
+</tbody>
+</table>
+<p><strong>共载聚类为什么是“最优解”</strong>：它同时压住四个指标——常驻层包数少（请求少）、单体层拆得开（卸载 / 热更粒度细）、同类资源同包（压缩率不塌）、没有跨生命周期捆绑（热更不会误伤）。</p>
+<h3 id="判断粒度是否切错的三个信号">判断粒度是否切错的三个信号</h3>
+<ol>
+<li>一个包里的资源，<strong>加载时机各不相同</strong> → 切粗了，应该拆。</li>
+<li>加载一个资源时，<strong>顺带拉起了几 MB 的依赖闭包</strong> → 共享包切错了，或该资源没独立。</li>
+<li>一个包<strong>一年都不会单独热更</strong>，却因为别的资源变更被重下 → 切细了，应该合。</li>
+</ol>
+<p><a id="compression"></a></p>
+<h2 id="压缩uncompressed-lzma-lz4">压缩：Uncompressed / LZMA / LZ4</h2>
+<p><strong>一句话定义</strong>：压缩选项决定 bundle 在磁盘 / 网络上的体积，以及<strong>加载时要不要把整个包解到内存</strong>——它是“下载体积”和“峰值内存”之间的一个交换。</p>
+<h3 id="先分清两层数据">先分清两层数据</h3>
+<p>一个 bundle 里其实有两类数据，可达性不同：</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>内容</th>
+<th>是否可随机访问</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>索引层</td>
+<td>文件头、资源目录、TypeTree、块索引</td>
+<td>是（映射后可直接读）</td>
+</tr>
+<tr>
+<td>数据层</td>
+<td>每个资源的实际内容</td>
+<td>取决于压缩格式</td>
+</tr>
+</tbody>
+</table>
+<p><strong>只有数据层会被“压缩 / 解压”影响，索引层永远要能被随机读。</strong></p>
+<h3 id="三种选项">三种选项</h3>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>压缩机制</th>
+<th>体积</th>
+<th>加载行为</th>
+<th>峰值内存</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不压缩</td>
+<td>不压缩</td>
+<td>最大</td>
+<td>直接映射，懒读取</td>
+<td>最低</td>
+<td>需要极速启动、本地已无冗余的内容</td>
+</tr>
+<tr>
+<td>LZMA</td>
+<td>流式全量压缩</td>
+<td>最小</td>
+<td><strong>整个包一次性解压到内存</strong></td>
+<td><strong>最高</strong></td>
+<td>只下载不常驻的内容、包体极度紧张</td>
+</tr>
+<tr>
+<td>LZ4（分块）</td>
+<td>按块压缩（Unity 为 128KB / 块）</td>
+<td>中等</td>
+<td>分块按需解压</td>
+<td>低</td>
+<td><strong>绝大多数默认场景</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="lz4-的关键分块-随机访问">LZ4 的关键：分块 + 随机访问</h3>
+<p>LZ4 在 AB 里是按<strong>固定块</strong>压缩的。带来的直接结果是：</p>
+<ul>
+<li>文件可以被映射，<strong>只解压你要读的那几块</strong>；其它块在磁盘上原样待着。</li>
+<li>加载一个小资源，不会把整个包解到内存 → 峰值内存 ≈ 该资源大小，而不是包大小。</li>
+<li>代价是压缩率略低于 LZMA（块与块之间不能共享上下文）。</li>
+</ul>
+<p>这也是为什么<strong>运行时默认选 LZ4</strong>：它在体积、加载速度、峰值内存三者之间给了最稳的组合。</p>
+<h3 id="lzma-的陷阱">LZMA 的陷阱</h3>
+<p>LZMA 压缩率最好，但它是<strong>流式</strong>的：要读包里任何一个资源，必须先把整个包解压出来。</p>
+<ul>
+<li>一个 50MB 的 LZMA 包，加载第一个资源就要先付出约 50MB 的峰值内存和解压时间。</li>
+<li>它适合“下完就写盘、之后用 LZ4 版本”这种离线流程，不适合运行时高频加载。</li>
+</ul>
+<p><strong>结论：LZMA 省的是流量，付的是内存和首加载延迟。</strong></p>
+<h3 id="双重压缩为什么再压一次没用">双重压缩：为什么“再压一次”没用</h3>
+<p>LZ4 / LZMA 只能压缩<strong>还有冗余</strong>的数据。而 AB 里的大头——贴图、音频——<strong>在导入时已经是压缩格式</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>资源类型</th>
+<th>导入后形态</th>
+<th>再上 LZ4 / LZMA 的收益</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>贴图（ASTC / ETC2 / BC）</td>
+<td>块压缩，已高度熵编码</td>
+<td>极低（通常个位数百分比）</td>
+</tr>
+<tr>
+<td>音频（Vorbis / MP3 / AAC）</td>
+<td>有损压缩</td>
+<td>极低</td>
+</tr>
+<tr>
+<td>文本 / JSON / 代码 / Shader</td>
+<td>原始文本</td>
+<td><strong>高</strong></td>
+</tr>
+<tr>
+<td>网格 / 动画（未压缩）</td>
+<td>二进制</td>
+<td>中高</td>
+</tr>
+</tbody>
+</table>
+<p>所以“压缩选项”对<strong>包体</strong>的提升，主要体现在文本类资源上；指望靠 LZ4 / LZMA 把贴图包瘦一圈是不现实的。贴图包要瘦，只能靠<strong>减小分辨率、换压缩格式、拆分不共用的大图集</strong>。</p>
+<h3 id="与分包的联动">与分包的联动</h3>
+<p>压缩率和粒度是<strong>反向</strong>的：包切得越细，每个文件越小，LZ4 能利用的上下文越短，压缩率越低。</p>
+<ul>
+<li>从“一个大包”拆成“一百个小包”，总字节数通常会<strong>变大</strong>（固定开销 + 压缩率下降）。</li>
+<li>所以拆包是在用“一点体积”换“热更与卸载的粒度”，要算总账，不要只盯压缩率。</li>
+</ul>
+<blockquote>
+<p>补充两点：一是更高压缩率的 LZ4 变体（LZ4HC）只提高压缩率、不改变解压速度，但构建更慢，且主流 AB 构建管线默认不暴露；实际项目里换压缩选项的决策点通常只有不压缩 / LZMA / LZ4 三个。二是如果给 bundle 加了<strong>加密</strong>，就无法再做映射式随机访问，LZ4 的按需解压优势会被抹掉——加密与“低峰值内存”往往要二选一。</p>
+</blockquote>
+<p><a id="load-memory"></a></p>
+<h2 id="加载与内存加载-bundle-不等于资源进内存">加载与内存：加载 Bundle 不等于资源进内存</h2>
+<p><strong>一句话定义</strong>：打开 bundle 只把它的<strong>索引</strong>映射进内存；只有真正加载过的资源，才占用内存。把 bundle 文件大小等同于内存占用，是资源预算里最常见的错误。</p>
+<h3 id="一次加载的五个阶段">一次加载的五个阶段</h3>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>做什么</th>
+<th>内存动作</th>
+<th>量级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 打开文件</td>
+<td>从路径加载 bundle</td>
+<td>映射文件、读 header</td>
+<td>KB 级</td>
+</tr>
+<tr>
+<td>2. 建索引</td>
+<td>解析资源目录、依赖表、TypeTree</td>
+<td>常驻少量结构</td>
+<td>KB ~ 低 MB</td>
+</tr>
+<tr>
+<td>3. 取资源</td>
+<td>加载目标资源对象</td>
+<td>解压 + 反序列化</td>
+<td>随资源大小</td>
+</tr>
+<tr>
+<td>4. 上传</td>
+<td>贴图 / 网格上传 GPU</td>
+<td>显存 / GPU 内存</td>
+<td>随资源大小</td>
+</tr>
+<tr>
+<td>5. 卸载</td>
+<td>释放 → 引用计数归零 → 强制卸载</td>
+<td>释放资源 + 包索引</td>
+<td>归零</td>
+</tr>
+</tbody>
+</table>
+<p>关键结论：</p>
+<ul>
+<li><strong>第 1、2 步的成本与包体积无关</strong>（除索引 / TypeTree 大小外），更与“包里有几个资源”无关。</li>
+<li><strong>第 3 步才是有代价的那一步</strong>，而它只处理你<strong>实际用到</strong>的资源。</li>
+<li>所以：一个 100MB 的包，如果只加载了里面一个 1MB 的贴图，驻留内存约等于 1MB + 索引开销，<strong>不是 100MB</strong>。</li>
+</ul>
+<h3 id="lz4-让部分加载成立">LZ4 让“部分加载”成立</h3>
+<p>上面的结论<strong>只在 LZ4 / 不压缩时成立</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>格式</th>
+<th>打开文件之后</th>
+<th>加载单个资源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不压缩</td>
+<td>只映射索引</td>
+<td>直接读，不解压</td>
+</tr>
+<tr>
+<td>LZ4</td>
+<td>只映射索引</td>
+<td>只解压相关块</td>
+</tr>
+<tr>
+<td>LZMA</td>
+<td><strong>整个包已解到内存</strong></td>
+<td>从内存里取</td>
+</tr>
+</tbody>
+</table>
+<p>这是上一节“运行时默认选 LZ4”的另一个理由：<strong>只有 LZ4 能让“大包 + 小用量”不付出大内存。</strong></p>
+<h3 id="卸载是引用计数-强制清对象">卸载是“引用计数 + 强制清对象”</h3>
+<ul>
+<li>每次加载资源都会增加引用计数；释放时减少计数。</li>
+<li>计数归零后，框架才真正卸载：YooAsset 的做法是调用 <code>AssetBundle.Unload(true)</code>。</li>
+<li><code>Unload(true)</code> 的语义是“<strong>卸载这个包，并销毁其中所有已加载的对象</strong>”；相对地 <code>Unload(false)</code> 会保留对象但让它们失去所属包，容易造成泄漏与悬空引用，实践中基本不用。</li>
+<li>因此“资源为什么还在内存里”通常只有两个答案：<strong>引用计数没归零</strong>，或者<strong>有别的对象在引用它</strong>（用 Memory Profiler 查引用链）。</li>
+</ul>
+<h3 id="文件体积-驻留内存">文件体积 ≠ 驻留内存</h3>
+<p>三个数字必须分开记：</p>
+<table>
+<thead>
+<tr>
+<th>数字</th>
+<th>含义</th>
+<th>怎么拿</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>磁盘 / 下载体积</td>
+<td>bundle 文件大小</td>
+<td>构建报告</td>
+</tr>
+<tr>
+<td>峰值内存</td>
+<td>加载瞬间的最高占用</td>
+<td>Profiler 抓峰值</td>
+</tr>
+<tr>
+<td>驻留内存</td>
+<td>稳定状态下的常驻占用</td>
+<td>Memory Profiler 快照</td>
+</tr>
+</tbody>
+</table>
+<p><strong>优化内存看后两个，优化流量看第一个。</strong> 一个包体积很大，可能驻留内存为零（没用到）；一个包体积很小，也可能因为反复加载—卸载造成抖动。</p>
+<p><a id="hotupdate-cost"></a></p>
+<h2 id="热更代价改一个资源要重下多少">热更代价：改一个资源要重下多少</h2>
+<p><strong>一句话定义</strong>：热更是<strong>整个 bundle 文件的替换</strong>，不是“资源级增量”。改一个资源，代价是它所在 bundle 的完整体积。</p>
+<h3 id="为什么是整包替换">为什么是整包替换</h3>
+<p>清单里 bundle 的物理名是 <code>BundleName_HashName</code>，Hash 由<strong>包内容</strong>算出：</p>
+<pre><code>defaultpackage_uispriteatlas_a1b2c3d4....bundle
+                          ^^^^^^^^ 内容变 → 这里变 → 文件名变
+</code></pre>
+<ul>
+<li>文件名含 Hash 是为了让 CDN 上“新旧内容共存”、可灰度、可回滚。</li>
+<li>但代价是：<strong>没有任何二进制差分</strong>。只要包内容变了，就是换一个全新的文件，客户端要下完整的新文件。</li>
+</ul>
+<h3 id="一个真实的反例">一个真实的反例</h3>
+<p>在真实项目里出现过一次典型的误判，值得单独记账：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>数字</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>图集包 <code>uispriteatlas</code> 体积</td>
+<td><strong>18.24 MB</strong>，装了 53 张图集</td>
+</tr>
+<tr>
+<td>打包规则</td>
+<td>按目录打包（53 张图集同属一个目录 → 一个包）</td>
+</tr>
+<tr>
+<td>只改其中 1 张图集</td>
+<td>该包 Hash 变 → <strong>重下 18.24 MB</strong></td>
+</tr>
+<tr>
+<td>误判</td>
+<td>曾按“数据库平均包体积”估成约 2MB</td>
+</tr>
+</tbody>
+</table>
+<p><strong>教训</strong>：估热更量必须查<strong>目标资源所在包的实际大小</strong>，不能用平均值、更不能按资源本身大小估。资源 50KB，不代表热更 50KB。</p>
+<h3 id="拆包后的账">拆包后的账</h3>
+<p>把图集包从“按目录打包”改成“按文件单独打包”：</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>包数</th>
+<th>单包平均</th>
+<th>改一张图集的重下量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>现状（按目录）</td>
+<td>1</td>
+<td>18.24 MB</td>
+<td>18.24 MB</td>
+</tr>
+<tr>
+<td>拆开（按文件）</td>
+<td>53</td>
+<td>约 350 KB</td>
+<td>约 0.1 ~ 2 MB（按该图集大小）</td>
+</tr>
+<tr>
+<td>收益</td>
+<td>—</td>
+<td>—</td>
+<td><strong>降低约 90%+</strong></td>
+</tr>
+</tbody>
+</table>
+<p>这就是“粒度 = 热更粒度”的直接体现：<strong>同样的资源，只是换了打包规则，单次热更量差一个数量级。</strong></p>
+<h3 id="但不要为了热更无限拆细">但不要为了热更无限拆细</h3>
+<p>拆细的隐性代价必须一起算：</p>
+<table>
+<thead>
+<tr>
+<th>代价</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>体积变大</td>
+<td>包多了，固定开销与压缩率损失累加</td>
+</tr>
+<tr>
+<td>请求变多</td>
+<td>每个包一次 IO，首加载更碎</td>
+</tr>
+<tr>
+<td>清单变大</td>
+<td>包数直接放大清单条目</td>
+</tr>
+<tr>
+<td>构建变慢</td>
+<td>包数影响构建与缓存命中</td>
+</tr>
+</tbody>
+</table>
+<p><strong>判据</strong>：只有当“这个资源的独立热更频率明显高于周围资源”时，拆开才划算。<strong>会一起改的放一起，不会一起改的分开</strong>——这是热更粒度与共载聚类之间唯一的冲突点，按发布节奏拍板。</p>
+<p><a id="runtime-debug"></a></p>
+<h2 id="运行时怎么观测-bundle">运行时怎么观测 Bundle</h2>
+<p>静态报告（构建产物）能回答“包里有什么”，但回答不了“<strong>运行时到底谁被加载了、谁在占内存、谁卸不掉</strong>”。这一节给四种手段。</p>
+<h3 id="手段一框架自带的-bundle-调试器首选">手段一：框架自带的 Bundle 调试器（首选）</h3>
+<p>YooAsset 在调试构建下会自动挂载一个运行时调试组件（<code>RemoteDebuggerInRuntime</code>），把运行中包的数据回传给编辑器窗口 <strong><code>YooAsset/AssetBundle Debugger</code></strong>。它有三个页签：</p>
+<table>
+<thead>
+<tr>
+<th>页签</th>
+<th>回答什么问题</th>
+<th>关键字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资源列表（Asset List）</td>
+<td>这个资源被谁加载、加载多久</td>
+<td>加载耗时、所属包、被哪些场景 / 面板引用</td>
+</tr>
+<tr>
+<td>包列表（Bundle List）</td>
+<td>这个包在不在内存、被谁引用</td>
+<td><strong>引用计数</strong>、状态（活跃 / 空闲）、被哪些包依赖</td>
+</tr>
+<tr>
+<td>操作列表（Operation List）</td>
+<td>正在进行的加载任务</td>
+<td>任务状态、耗时</td>
+</tr>
+</tbody>
+</table>
+<p>用法要点：</p>
+<ul>
+<li>窗口上有<strong>单次采样 / 自动采样</strong>：排查用单次，长期观察用自动。</li>
+<li>看“卸载不掉”：在包列表里找<strong>引用计数 &gt; 0 但业务上已关闭</strong>的包，再顺着“被谁依赖”往上找。</li>
+<li>看“内存莫名高”：在资源列表按加载耗时 / 大小排序，找<strong>比预期大</strong>的资源。</li>
+<li><strong>它只统计框架加载的资源</strong>，不覆盖 <code>Resources</code> 等直接加载的对象——不要拿它当唯一真相。</li>
+</ul>
+<h3 id="手段二unity-profiler">手段二：Unity Profiler</h3>
+<p>看引擎层的真实占用：</p>
+<ul>
+<li>Memory 模块 → 详细视图 → Assets 分组，能看到 <strong>AssetBundle</strong>（容器本身）、<strong>SerializedFile</strong>（包索引）、<strong>Texture2D / Mesh</strong> 等具体对象。</li>
+<li>用来回答：“内存是花在<strong>容器</strong>上，还是花在<strong>资源对象</strong>上。” 容器大 = 包多 / 包大；对象大 = 资源本身大。</li>
+</ul>
+<h3 id="手段三memory-profiler-包">手段三：Memory Profiler 包</h3>
+<p><code>com.unity.memoryprofiler</code> 适合查<strong>驻留与泄漏</strong>：</p>
+<ul>
+<li>抓快照后能看到进程里所有已加载的 AB、每个包内的对象，以及<strong>引用链</strong>（谁在引用导致卸不掉）。</li>
+<li>Profiler 看“有多少”，Memory Profiler 看“<strong>为什么还在</strong>”。</li>
+</ul>
+<h3 id="手段四api-兜底线上-自动化">手段四：API 兜底（线上 / 自动化）</h3>
+<p>需要写日志或在无窗口环境排查时，用代码枚举：</p>
+<pre><code class="language-csharp">foreach (var bundle in AssetBundle.GetAllLoadedAssetBundles())
+{
+    Debug.Log($&quot;{bundle.name}&quot;);
+}
+</code></pre>
+<p>配合框架自己的诊断开关，可以把“当前加载了哪些包”打成日志带到线上。</p>
+<h3 id="四种手段怎么选">四种手段怎么选</h3>
+<table>
+<thead>
+<tr>
+<th>手段</th>
+<th>视角</th>
+<th>强项</th>
+<th>局限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bundle 调试器</td>
+<td>业务层</td>
+<td>引用计数、依赖关系、加载耗时</td>
+<td>只覆盖框架加载</td>
+</tr>
+<tr>
+<td>Profiler</td>
+<td>引擎层</td>
+<td>容器 vs 对象的真实内存</td>
+<td>引用关系弱</td>
+</tr>
+<tr>
+<td>Memory Profiler</td>
+<td>对象层</td>
+<td>引用链、泄漏定位</td>
+<td>需抓快照，较重</td>
+</tr>
+<tr>
+<td>API / 日志</td>
+<td>脚本层</td>
+<td>可自动化、可线上</td>
+<td>信息最少</td>
+</tr>
+</tbody>
+</table>
+<p><strong>推荐顺序：调试器定位“哪个包”→ Profiler 定位“哪类内存”→ Memory Profiler 定位“为什么没释放”。</strong></p>
+<p><a id="report-driven"></a></p>
+<h2 id="报告驱动的优化与-roi">报告驱动的优化与 ROI</h2>
+<p><strong>一句话定义</strong>：优化不该靠“感觉包大”，而该靠构建报告里的几个<strong>可量化指标</strong>分诊，再用 ROI 决定先做哪个。</p>
+<h3 id="先看指标报告里哪几列值得盯">先看指标：报告里哪几列值得盯</h3>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>健康信号</th>
+<th>危险信号</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>重复资源</td>
+<td>0</td>
+<td>&gt; 0</td>
+<td>同一资源进了多个包，白占体积</td>
+</tr>
+<tr>
+<td>单包体积</td>
+<td>分布平滑</td>
+<td>存在超大包（如 &gt; 5MB）</td>
+<td>首加载与热更的痛点</td>
+</tr>
+<tr>
+<td>包数 / 碎片</td>
+<td>无大量极小包</td>
+<td>大量 &lt; 10KB 的包</td>
+<td>请求数与固定开销浪费</td>
+</tr>
+<tr>
+<td>反向依赖数</td>
+<td>共享包被很多包依赖</td>
+<td><strong>共享包只有 1 个引用者</strong></td>
+<td>拆包规则切错的信号</td>
+</tr>
+<tr>
+<td>依赖闭包体积</td>
+<td>加载一个资源拉不动多少</td>
+<td>加载一个小资源拉起几 MB</td>
+<td>共享包粘得太死</td>
+</tr>
+<tr>
+<td>环形依赖</td>
+<td>无</td>
+<td>存在</td>
+<td>加载死锁风险</td>
+</tr>
+</tbody>
+</table>
+<h3 id="再分诊问题出在哪一层">再分诊：问题出在哪一层</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>大概率问题层</th>
+<th>对应动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>总体积太大</td>
+<td>内容本身</td>
+<td>减资源、换压缩格式、去无用资源</td>
+</tr>
+<tr>
+<td>单包特别大</td>
+<td>打包规则太粗</td>
+<td>按文件 / 按功能拆</td>
+</tr>
+<tr>
+<td>包数特别多、单包特别小</td>
+<td>打包规则太细</td>
+<td>合并、按顶层目录</td>
+</tr>
+<tr>
+<td>重复资源 &gt; 0</td>
+<td>收集类型 / 路径重叠</td>
+<td>修正收集器配置</td>
+</tr>
+<tr>
+<td>加载一个小资源很慢</td>
+<td>共享包粘死</td>
+<td>重切共享包、拆分闭包</td>
+</tr>
+<tr>
+<td>一个包有一堆引用者却很小</td>
+<td>正常（公共资源）</td>
+<td>保持，但确认它常驻</td>
+</tr>
+</tbody>
+</table>
+<h3 id="排序用-roi-决定先做谁">排序：用 ROI 决定先做谁</h3>
+<p><strong>ROI（投入产出比）= 收益 ÷ 投入。</strong> 资源优化里三项都要量化：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>怎么量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>收益</td>
+<td>省下的字节数 / 请求数 / 峰值内存 / 单次热更量</td>
+</tr>
+<tr>
+<td>投入</td>
+<td>改动范围（配置 or 代码 or 架构）、验证成本</td>
+</tr>
+<tr>
+<td>风险</td>
+<td>是否影响加载时序、是否引入新依赖、是否要回归测试</td>
+</tr>
+</tbody>
+</table>
+<p>把它套进候选优化项，大致能排出优先级：</p>
+<table>
+<thead>
+<tr>
+<th>优化项</th>
+<th>收益</th>
+<th>投入</th>
+<th>风险</th>
+<th>优先级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>关闭 TypeTree 写入</td>
+<td>每包固定开销下降，聚沙成塔</td>
+<td>一个开关</td>
+<td>低（需回归）</td>
+<td>高</td>
+</tr>
+<tr>
+<td>字体 ttf 裁剪子集</td>
+<td>单个超大字库包显著下降</td>
+<td>中（要定字符集）</td>
+<td>低</td>
+<td>高</td>
+</tr>
+<tr>
+<td>图集按文件拆包</td>
+<td>单次热更 18MB → &lt; 2MB</td>
+<td>配置</td>
+<td>低</td>
+<td>高</td>
+</tr>
+<tr>
+<td>BGM 按需解绑</td>
+<td>压低峰值内存与首加载</td>
+<td>中（改加载时机）</td>
+<td>中</td>
+<td>中高</td>
+</tr>
+<tr>
+<td>小包合并</td>
+<td>请求数与固定开销下降</td>
+<td>中（需核对共载）</td>
+<td>中</td>
+<td>中</td>
+</tr>
+<tr>
+<td>环形依赖治理</td>
+<td>消除死锁风险</td>
+<td>高（改架构）</td>
+<td>高</td>
+<td>低（但要做）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>排序原则：先做“一个开关换全局收益”的（TypeTree），再做“针对单个巨型包”的（字体、图集），最后才是需要动架构的（依赖治理）。</strong></p>
+<h3 id="验收优化要有对照数">验收：优化要有对照数</h3>
+<p>每项优化都应在<strong>同一版本对比</strong>下给出：</p>
+<ul>
+<li><input disabled="" type="checkbox" /> 总包数、总体积 变化多少</li>
+<li><input disabled="" type="checkbox" /> 超大包 / 碎片包 数量变化</li>
+<li><input disabled="" type="checkbox" /> 单次典型热更量 变化</li>
+<li><input disabled="" type="checkbox" /> 首加载请求数、峰值内存 变化</li>
+<li><input disabled="" type="checkbox" /> 构建耗时 变化（不能让构建时间失控）</li>
+</ul>
+<p>没有对照数的优化，不算完成。</p>
+<p><a id="inspect"></a></p>
+<h2 id="怎么查实操路径">怎么查：实操路径</h2>
+<p>名词认清了，接下来是“遇到问题怎么定位”。这一节给的是<strong>从现象到文件</strong>的路径。</p>
+<h3 id="想知道某个资源在哪个包里">想知道“某个资源在哪个包里”</h3>
+<ol>
+<li>打开构建报告，在 <code>AssetInfos</code> 里搜资源路径 → 拿到所属 <code>BundleName</code>。</li>
+<li>在 <code>BundleInfos</code> 里查这个 <code>BundleName</code> → 看它依赖谁、被谁依赖、包含哪些资源。</li>
+<li>只有拿不到报告时，才回到原始清单里做下标映射。</li>
+</ol>
+<h3 id="想知道这个包为什么这么大">想知道“这个包为什么这么大”</h3>
+<ol>
+<li>看报告 <code>Summary</code> 的体积分布，先确定是“包多”还是“单包大”。</li>
+<li>单包大 → 在 <code>BundleInfos</code> 里看它的 <code>BundleContents</code> 是否有意外的大资源（图集、音频、视频）。</li>
+<li>包多 → 检查收集器规则是否有重叠；<code>IndependAssets</code> 是否有本该合并的资源。</li>
+</ol>
+<h3 id="想知道运行时实际用的是哪个版本">想知道“运行时实际用的是哪个版本”</h3>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th>怎么查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>当前资源版本</td>
+<td>读沙盒里的版本记录文件；或框架的 <code>GetPackageVersion()</code></td>
+</tr>
+<tr>
+<td>清单到底加载的是哪一份</td>
+<td>对比内置清单与沙盒清单的版本号</td>
+</tr>
+<tr>
+<td>资源是从内置还是远端来的</td>
+<td>看缓存命中日志；或临时禁用远端，观察是否还能加载</td>
+</tr>
+<tr>
+<td>Bundle 的真实内容</td>
+<td>用二进制工具列出 Bundle 内的资源名清单，与报告对照</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一个通用原则">一个通用原则</h3>
+<p><strong>所有资源问题的证据链都必须落在“文件 + 版本”上。</strong> 只看日志会出现“日志说下载成功了，但加载的是旧资源”这种无法收敛的状态；必须同时确认<strong>哪一份清单、哪一个版本、哪个物理文件</strong>。这也是前面反复强调“分不清版本号就永远对不上”的原因。</p>
+<p><a id="pitfalls"></a></p>
+<h2 id="常见误解">常见误解</h2>
+<table>
+<thead>
+<tr>
+<th>以为是 A</th>
+<th>实际是 B</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catalog 就是 Manifest</td>
+<td>Catalog 是“目录”的总称，Manifest 是其中“资源映射”这一级</td>
+<td>排查时找错文件</td>
+</tr>
+<tr>
+<td>Manifest 只有一个</td>
+<td>每个 Package、每个版本各一份</td>
+<td>拿错版本的清单去解释报错</td>
+</tr>
+<tr>
+<td>BundleID 是稳定 ID</td>
+<td>它是同一份清单内数组的下标</td>
+<td>持久化后跨版本必然失效</td>
+</tr>
+<tr>
+<td>DLC 是技术名词</td>
+<td>它是发行概念，技术侧只有“按需下载一组资源”</td>
+<td>在框架文档里找不到答案</td>
+</tr>
+<tr>
+<td>DLC 下载完了就等于有权访问</td>
+<td>可达性与授权是两道独立的门</td>
+<td>权限绕过，未购买用户加载到内容</td>
+</tr>
+<tr>
+<td>热更 DLL 和 AOT 补元数据是一回事</td>
+<td>分工完全不同，后者只在特定条件下才需要更新</td>
+<td>热更后局部功能崩溃</td>
+</tr>
+<tr>
+<td>代码热更有独立通道</td>
+<td>热更 DLL 本身就是资源，走同一条链路</td>
+<td>设计出多余的第二套版本体系</td>
+</tr>
+<tr>
+<td>Bundle 压缩能省内存</td>
+<td>容器压缩省磁盘与下载，不省运行时内存</td>
+<td>内存优化方向选错</td>
+</tr>
+<tr>
+<td>覆盖安装后一切从头开始</td>
+<td>沙盒被清 → 先回退到内置清单再更新</td>
+<td>“覆盖安装后必须重启一次”类问题</td>
+</tr>
+<tr>
+<td>版本号可以比大小</td>
+<td>它用于寻址目录，只该做相等判断</td>
+<td>灰度与回滚逻辑写歪</td>
+</tr>
+<tr>
+<td>加载 Bundle 就等于资源进内存</td>
+<td>只映射索引；被加载过的资源才进内存</td>
+<td>内存预算严重高估</td>
+</tr>
+<tr>
+<td>资源数 = 请求数</td>
+<td>请求数由包数决定，已加载的包不重复请求</td>
+<td>高估或低估 IO</td>
+</tr>
+<tr>
+<td>包拆得越细越好</td>
+<td>每包有固定开销，压缩率随包数下降</td>
+<td>包数爆炸、加载反而更慢</td>
+</tr>
+<tr>
+<td>热更会下“改动的资源”</td>
+<td>实际是整个 bundle 文件替换（无差分）</td>
+<td>热更量被低估数十倍</td>
+</tr>
+<tr>
+<td>已压缩资源再压一次能大省</td>
+<td>ASTC / 音频已高度压缩，再压收益极低</td>
+<td>压缩收益误判</td>
+</tr>
+<tr>
+<td>按目录打包就是最优粒度</td>
+<td>粒度应由生命周期决定，目录只是巧合对齐</td>
+<td>分包切错</td>
+</tr>
+<tr>
+<td>共享包越多越好</td>
+<td>只有 1 个引用者的共享包是纯浪费</td>
+<td>多余 IO 与清单开销</td>
+</tr>
+<tr>
+<td>热更量可以按平均包体积估</td>
+<td>必须查目标资源所在包的真实大小</td>
+<td>方案评估失真</td>
+</tr>
+</tbody>
+</table>
+<p><a id="deliverables"></a></p>
+<h2 id="落地清单">落地清单</h2>
+<p>接入或接手一套资源热更框架时，把下面这些问题问清楚，基本就能对齐所有名词：</p>
+<ul>
+<li><input disabled="" type="checkbox" /> 这个项目的<strong>资源版本号</strong>存在哪个文件？谁负责写入？写入时机是在下载前还是下载后？</li>
+<li><input disabled="" type="checkbox" /> 一共划分了哪些 <strong>Package</strong>？切分维度是什么？有没有跨包引用？</li>
+<li><input disabled="" type="checkbox" /> <strong>Catalog 的入口文件</strong>是哪一个？它和资源映射清单分别叫什么名字？</li>
+<li><input disabled="" type="checkbox" /> 清单是否带 <strong>hash 摘要</strong>？更新检查是先比摘要还是直接下清单？</li>
+<li><input disabled="" type="checkbox" /> <strong>BundleID 是下标还是稳定标识</strong>？项目里有没有把它当稳定 ID 用错的地方？</li>
+<li><input disabled="" type="checkbox" /> 有没有可读的<strong>构建报告</strong>？<code>ReferenceBundles</code> 是否用于审查共享包？</li>
+<li><input disabled="" type="checkbox" /> 是否存在<strong>只有一个引用者的共享包</strong>？（拆包规则切错的信号）</li>
+<li><input disabled="" type="checkbox" /> <strong>DLC / 活动内容</strong>是用独立 Package 落的，还是混在主包里用标签控制？</li>
+<li><input disabled="" type="checkbox" /> DLC 的<strong>授权校验</strong>在哪里做？有没有“资源可达即视为有权”的隐患？</li>
+<li><input disabled="" type="checkbox" /> 三个资源位置（内置 / 沙盒 / 远端）的<strong>清理策略</strong>分别是什么？覆盖安装会怎样？</li>
+<li><input disabled="" type="checkbox" /> 热更 DLL 与 <strong>AOT 补充元数据</strong>是否都进了清单？更新条件是否明确？</li>
+<li><input disabled="" type="checkbox" /> 有没有<strong>回滚</strong>路径？回滚时是换清单还是换版本号？</li>
+<li><input disabled="" type="checkbox" /> 分包边界按什么维度切？（目录 / 生命周期 / 功能）它和“会不会一起加载、一起卸载”一致吗？</li>
+<li><input disabled="" type="checkbox" /> 是否存在<strong>没有任何独立热更 / 卸载需求却单独成包</strong>的资源，或<strong>跨生命周期被捆在一起</strong>的包？</li>
+<li><input disabled="" type="checkbox" /> 压缩选项是<strong>逐包有依据</strong>，还是全局一刀切？有没有对已压缩资源（贴图 / 音频）抱有不切实际的体积预期？</li>
+<li><input disabled="" type="checkbox" /> 是否开启了共享包规则？有没有<strong>只有 1 个引用者的共享包</strong>？</li>
+<li><input disabled="" type="checkbox" /> 是否关闭了 TypeTree 写入？关闭后有没有做过反射 / 反序列化的回归？</li>
+<li><input disabled="" type="checkbox" /> “加载一个资源”的<strong>依赖闭包体积上限</strong>是多少？有没有超标的包？</li>
+<li><input disabled="" type="checkbox" /> <strong>单次典型热更量</strong>是多少？有没有超大 bundle 让它变成全量重下？</li>
+<li><input disabled="" type="checkbox" /> 是否存在<strong>环形依赖</strong>？</li>
+<li><input disabled="" type="checkbox" /> 有没有可用的运行时观测手段（Bundle 调试器 / Profiler / Memory Profiler / 日志）？</li>
+<li><input disabled="" type="checkbox" /> 每项优化的<strong>验收对照数</strong>（体积、请求数、峰值内存、热更量、构建耗时）是否齐备？</li>
+</ul>
+<h2 id="一句话总结">一句话总结</h2>
+<p><strong>资源热更的名词可以归到四层上：Package 是边界，Catalog / Manifest 是地图，Bundle 是实物，DLC 是需求。</strong></p>
+<ul>
+<li><strong>Catalog 和 Manifest 不是同义词</strong>：Catalog 是“目录”，Manifest 是目录里“资源映射”那一级；框架不同名字还不一样，先确认对方说的是哪一层再讨论。</li>
+<li><strong>BundleID 是下标不是 ID</strong>，所有“跨版本对不上”的问题多半源于此。</li>
+<li><strong>DLC 不是技术概念</strong>，技术侧只有“按需下载一组资源”；它真正难的地方在授权、卸载、回滚、依赖交叉，而不是下载。</li>
+<li><strong>三套版本号必须分开看</strong>，代码热更不是第四套通道，它本身就是资源。</li>
+<li>所有结论都要落到<strong>文件 + 版本 + 物理路径</strong>三件事上，只凭日志无法收敛。</li>
+</ul>
+<h3 id="机制层粒度是一切的开关">机制层：粒度是一切的开关</h3>
+<p><strong>在名词之下，真正决定体验的是粒度与压缩这两个旋钮。</strong> 记住这几条：</p>
+<ul>
+<li><strong>粒度决定四个互相冲突的指标</strong>：请求数、峰值内存、卸载粒度、热更体积。最优解不是某个极端，而是<strong>共载聚类</strong>——让 bundle 边界等于生命周期边界。</li>
+<li><strong>“请求”= 一次 bundle 文件加载</strong>，数量由<strong>包数</strong>决定，不由资源数决定；“请求多”和“包大”要分开治。</li>
+<li><strong>加载 bundle ≠ 资源进内存</strong>：只映射索引，被加载过的资源才驻留；引用计数归零的强制卸载才真正释放。</li>
+<li><strong>压缩只在“体积 vs 峰值内存”之间选</strong>：运行时默认 LZ4（分块、可随机访问、低峰值）；LZMA 省流量但抬峰值；已压缩资源再压几乎无效。</li>
+<li><strong>热更是整包替换，不是资源级增量</strong>：估热更量必须查目标包的真实体积；拆包能把单次热更量降一个数量级，但要用请求数与压缩率还账。</li>
+<li><strong>先量化再排序</strong>：报告指标分诊 → ROI 排序 → 每项优化给出对照数；没有对照数的优化不算完成。</li>
+</ul>
+<p>相关阅读：<a href="/post/unity-senior-developer-03-assets-hot-update/">Unity 开发高级/资深 03：资源管理与热更新</a>、<a href="/post/unity-texture-compression-formats-and-memory/">Unity 图片资源格式与内存</a>、<a href="/post/unity-senior-developer-skills/">Unity 开发高级/资深 技能总览</a>。</p>
+
+  </div>
+
+  
+  <nav class="post-nav">
+    
+    <a href="/post/hybridclr-supplemental-metadata-notes/" class="post-nav-card post-nav-card--prev">
+      
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">上一篇</span>
+        <span class="post-nav-card__title">HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界</span>
+      </div>
+      <span class="post-nav-card__arrow">&larr;</span>
+    </a>
+    
+    
+    <a href="/post/unity-texture-compression-formats-and-memory/" class="post-nav-card post-nav-card--next">
+      <div class="post-nav-card__body">
+        <span class="post-nav-card__label meta-text">下一篇</span>
+        <span class="post-nav-card__title">Unity 图片资源格式与内存：ASTC、ETC2、BC 的压缩原理、平台支持与工程规范</span>
+      </div>
+      
+      <div class="post-nav-card__img">
+        <img src="/post-images/unity-texture-compression-formats-and-memory-layers.svg" alt="Unity 图片资源格式与内存：ASTC、ETC2、BC 的压缩原理、平台支持与工程规范" loading="lazy" />
+      </div>
+      
+      <span class="post-nav-card__arrow">&rarr;</span>
+    </a>
+    
+  </nav>
+
+  
+  
+
+
+  
+    <section class="comment-section">
+  <h2 class="comment-section__title">评论</h2>
+  <div id="gitalk-container"></div>
+  <link rel="stylesheet" href="https://unpkg.com/gitalk/dist/gitalk.css">
+  <script src="https://unpkg.com/gitalk/dist/gitalk.min.js"></script>
+  <script>
+    var gitalk = new Gitalk({
+      clientID: 'ca79a66585e72af3bff6',
+      clientSecret: '4cf7eeea526df4a9d2fa6bfb14fcb3f135652731',
+      repo: 'zhoujun2303.github.io',
+      owner: 'zhoujun2303',
+      admin: ['zhoujun2303'],
+      id: location.pathname,
+      distractionFreeMode: false
+    });
+    gitalk.render('gitalk-container');
+  </script>
+</section>
+
+  
+
+
+
+</article>
+
+  </main>
+
+  <footer class="site-footer">
+  <div class="footer-inner">
+
+    
+    
+    <nav class="footer-nav" aria-label="页脚导航">
+      
+      <a class="footer-nav__link" href="/">首页</a>
+      
+      <a class="footer-nav__link" href="/post">博客</a>
+      
+      <a class="footer-nav__link" href="/memos">闪念</a>
+      
+      <a class="footer-nav__link" href="/archives">归档</a>
+      
+      <a class="footer-nav__link" href="/tags">标签</a>
+      
+      <a class="footer-nav__link" href="/links">友链</a>
+      
+      <a class="footer-nav__link" href="/post/about">关于</a>
+      
+    </nav>
+    
+
+    
+    <div class="footer-social">
+      
+      <a class="footer-social__link" href="https://github.com/ZhouJun2303" target="_blank" rel="noopener noreferrer"
+        aria-label="GitHub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+        </svg>
+      </a>
+      
+      
+      
+      <a class="footer-social__link" href="/feed.xml" aria-label="RSS">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.18 15.64a2.18 2.18 0 110 4.36 2.18 2.18 0 010-4.36zM4 4.44A15.56 15.56 0 0119.56 20h-2.83A12.73 12.73 0 004 7.27V4.44zm0 5.66a9.9 9.9 0 019.9 9.9h-2.83A7.07 7.07 0 004 12.93V10.1z"/>
+        </svg>
+      </a>
+    </div>
+
+    
+    <div class="footer-copyright">
+      <p>&copy; 2026 idea. All rights reserved.</p>
+    </div>
+
+    
+    
+    <div class="footer-custom">
+      Powered by <a href="https://github.com/ZhouJun2303/">胖胖</a>
+    </div>
+    
+
+    
+    <div class="footer-powered">
+      <span>Powered by <a href="https://gridea.pro" target="_blank" rel="noopener noreferrer">Gridea Pro</a></span>
+    </div>
+
+  </div>
+</footer>
+
+  
+  <div class="search-overlay" id="searchOverlay" style="display:none;">
+  <div class="search-modal">
+    <div class="search-header">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索文章..." autocomplete="off" />
+      <span class="search-kbd">&#8984;K</span>
+      <button class="search-close" id="searchClose" type="button" aria-label="关闭搜索">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<script src="/scripts/search.js"></script>
+  
+
+  
+
+  
+
+  
+
+<script>console.log("\n%c ✦ Gridea Pro v1.4.0 %c · Theme: flavor-theme v1.0.0 · https://gridea.pro %c\n","color:#fadfa3;background:#111111;padding:9px 14px;border-radius:4px 0 0 4px;font-weight:500;font-size:12px","color:#e05c00;background:#fff3ec;padding:9px 14px;border-radius:0 4px 4px 0;font-size:11px","")</script>
+</body>
+</html>

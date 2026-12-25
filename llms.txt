@@ -1,0 +1,124 @@
+# idea
+
+> 10000小时定律
+
+## Unity
+
+Unity 引擎、编辑器、性能、构建、SDK、工具与高级开发内容
+
+- [HybridCLR 补充元数据笔记：原理、裁剪、AB 和热更边界](https://zhoujun2303.github.io/post/hybridclr-supplemental-metadata-notes/): 2026-10-23，一次 HybridCLR 补充元数据问答的整理。场景是 Unity IL2CPP + HybridCLR，代码混淆开着，补充元数据走 YooAsset。下面按问题顺序记，后半是容易混的点。 旧笔记 Unity 资源热更概念与分包地图 里有一句「热更代码新用&hellip;
+- [Unity 资源热更概念与分包地图：Catalog、Manifest、Bundle、Package、DLC 与打包粒度](https://zhoujun2303.github.io/post/unity-asset-hotupdate-concepts-catalog-dlc/): 资源热更这块最大的沟通成本不在实现，而在名词。同一个词在不同框架里指不同文件，同一个文件在不同框架里叫不同名字：Addressables 叫 Catalog，YooAsset 里没有 Catalog 这个类却有一份 BuildinCatalog；Manifest 既可能是框架的运行时清单，也可能是 Unity 构建过程产出的一个副产物；而 DLC 干脆不是技术名词，是发行名词。 &hellip;
+- [Unity 图片资源格式与内存：ASTC、ETC2、BC 的压缩原理、平台支持与工程规范](https://zhoujun2303.github.io/post/unity-texture-compression-formats-and-memory/): 客户端项目的内存和包体问题，最后往往都会落回到同一类资源上：贴图。很多团队对它的认知停留在“导入时选个 ASTC 就行”，但真正的坑在于——压缩格式决定了显存占用、内存带宽、包体体积、设备兼容四条线，而选错格式的代价不是画质差一点，是低端机直接 OOM。 这篇文章把贴图这件事拆到底：块压缩在内存里到底是怎么存的、ASTC/ETC2/BC 各家族的能力边界、各平台和图形 AP&hellip;
+- [Unity 转微信小游戏指南](https://zhoujun2303.github.io/post/unity-zhuan-wei-xin-xiao-you-xi-zhi-nan/): 这份指南面向已有 国际版 Unity 手游、希望低成本迁移到微信小游戏的项目。主线参考微信小游戏官方的「Unity 适配解决方案」与「快适配」文档，并结合一次真实项目（Unity 2021.3、中重度模拟经营类）从评估到上线的实践。全文按国际版 Unity 工具链书写，不涉及国内特供引擎与相关云服务。核心结论是：能转，但不是「一键转换」——核心玩法代码基本不用重写，但资源加载、&hellip;
+- [Unity Roslyn Analyzer 实战：首次接入与二次更新](https://zhoujun2303.github.io/post/unity-roslyn-analyzer-iap-rule/): 背景 有些工程规范不适合只靠 Code Review 或提交前脚本兜底。比如支付、登录、资源加载、埋点等关键入口，团队通常会约定只能从统一门面调用。如果业务代码直接调用底层接口，功能可能还能跑，但链路上的打点、弹窗、校验、风控或状态管理就可能被绕开。 这类问题最好的反馈位置是编译期：一写错，IDE 或 Unity 编译马上报错。 这次实战目标是：用 Unity 的 Rosl&hellip;
+- [Unity 开发高级/资深技能总览](https://zhoujun2303.github.io/post/unity-senior-developer-skills/): “开发高级/资深”不是只负责写最难的代码，而是负责把 Unity 项目的技术方向、模块边界、性能质量、发版稳定性和团队交付串起来。本文采用“总分”结构：本文件是总览入口，下面的分文档展开每个方向的具体技能点。 阅读方式 总览入口：当前文档负责列出全部方向、能力地图、学习路线和自检清单。 分文档：每个专题都有独立 Markdown，适合继续补充案例、代码片段和项目复盘&hellip;
+- [Unity Task](https://zhoujun2303.github.io/post/unity-task/): 原生Task 使用 await Test3(); private async Task Test3() { Debug.Log($&quot;TimeNow3_1 {DateTime.Now.ToString()}&quot;); await new WaitForSeconds(3); Debug.Log($&quot;TimeNow3_2 {DateTime.No...
+- [Unity Mobile Notifications](https://zhoujun2303.github.io/post/unity-mobile-notifications/): todo
+- [Unity自动化构建](https://zhoujun2303.github.io/post/unity-zi-dong-hua-gou-jian/): 配置 下载本仓库 在DB文件夹中手动创建DB //FIXME 在项目文件夹中手动创建Record //FIXME 在 config\projectConfig.js中配置打包机IP地址 在 Web\main.js中配置打包机IP地址 在 config\Web\main.js中配置打包机IP地址 终端执行 ``npm i&hellip;
+- [Unity GameGM 在不同平台上的统一处理方案](https://zhoujun2303.github.io/post/unity-gamegm-zai-bu-tong-ping-tai-shang-de-tong-yi-chu-li-fang-an/): 设计思路 利用反射拿到自定一的特性值，在不同平台上渲染的方案 code ScriptableObject 文件 [GUIColor(&quot;@Color.red&quot;)] [GameGMRunTimeAttribute(&quot;设置版本号&quot;, true, true)] [Button(&quot;设置版本号&quot;, ButtonSizes.Medium)] [FoldoutGroup(...
+- [Unity 关于Google后台崩溃Crash批量解析工具](https://zhoujun2303.github.io/post/unity-guan-yu-google-hou-tai-beng-kui-crash-pi-liang-jie-xi-gong-ju/): //todo 链接至有道 暂未开放
+- [Unity Docs Key Words](https://zhoujun2303.github.io/post/unity-docs-key-world/): 见识少的人才会极其自信 官方文档2020.3.33 Unity Editor 预设的覆盖，预设的变体 IPreprocessBuildWithReport 打包构建前的接口 using UnityEditor;...
+- [Unity Spine 使用](https://zhoujun2303.github.io/post/unity-spine-shi-yong/): 融合动画 皮肤切换 附件挂点切换 GetNewAttachment 获取一个新的附件 //获取 Sprite资源 Sprite attachmentSprite = LoaderCtrl.LoadSprite(iconResPath); //替换原附件图片，并拷贝新的附件 va...
+- [2D](https://zhoujun2303.github.io/post/2d/): Sprite导入 Single 将纹理作为单个精灵使用，通常用于显示单个图像或UI元素。 Multiple 将纹理拆分成多个精灵，每个精灵对应纹理中的一个区域。通常用于制作动画、拼图和其他多个小图像的场景。 Polygon 将纹理作为多边形精灵使用，可以手动指定多边形的顶点和边缘，通常用于制作带有复杂形状的2D物体。
+- [纹理内存优化](https://zhoujun2303.github.io/post/wen-li-nei-cun-you-hua/): 图片大小 图片大小一般采用小于等于2的次方大小 在Unity 中，如果图片的大小不是2的次方，如100*200Unity会在导入之后将其缩放为128*256的纹理、如果是129*256的纹理大小，则导入之后为256*256的纹理大小 Read/Wite Enable 开启Read/Wite Enable将允许自定义脚本访问，写入纹理数据。在运行时&hellip;
+- [Unity Profiler](https://zhoujun2303.github.io/post/unity-profiler/): Stats面板 Render thread 渲染线程，渲染一帧需要多少ms Batches 批次，需要分几个批次提交给GPU Saved by batching 有多少物体是同一批次提交给GPU（合批数量） Tris: 三角形数（面数） Verts:顶点数 Screen：屏幕分辨率&hellip;
+- [委托和事件](https://zhoujun2303.github.io/post/wei-tuo-he-shi-jian/): 先说结论 委托和事件最容易混在一起，是因为事件本身就是基于委托做的。 可以先这样记： 委托是一个类型安全的方法引用，可以保存一个或多个方法 多播委托用 += 增加方法，用 -= 移除方法，调用时会按注册顺序执行 事件是对委托字段的一层限制，外部只能订阅和取消订阅，不能直接赋值、清空或者主动触发 也就是说，委托解决的是“什么样的方法可以被保存和调&hellip;
+- [Unity(UI Horizontal Layout Group)](https://zhoujun2303.github.io/post/unityui-horizontal-layout-group/): 宽屏横向适配问题 适配 左-中-右，中间大小不变，左右自动拉升 方案1 中间居中 左：锚点设置最左边 右：锚点设置最右边 float width = ui.HpNode.rectTransform.rect.width; float nodeItemLength = (width - 166) / 2; ui.LeftNode.rectTransform.sizeD...
+- [Unity RuntimeInitializeOnLoadMethod 吃人事件](https://zhoujun2303.github.io/post/unity-runtimeinitializeonloadmethod-chi-ren-shi-jian/): 问题 使用 RuntimeInitializeOnLoadMethod 进行自动初始化一个常驻节点并添加一个挂载一个脚本 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Init() { if (Instance == nu...
+- [Unity 反射（Reflection）](https://zhoujun2303.github.io/post/unity-fan-she-reflection/): 参考 参考视频 基本使用 //step 1 获取对象的描述对象实例 Type t = System.Type.GetType(&quot;Reflec...
+- [Unity Spine融合动画](https://zhoujun2303.github.io/post/unity-spine-rong-he-dong-hua/): 解决需求 边走路边砍人，边走路边挥手 单层动画播放 skeletonAnimation.AnimationState.SetAnimation(0, animationName, loop); 多层融合 Unity导入Spine 动画后，在Unity端导出Animation Referance Assets ![](/post-image&hellip;
+- [Odin Inspector](https://zhoujun2303.github.io/post/odin-inspector/): 记录一下Odin一些常用功能 标题类型 [Title(&quot;Name&quot;)] //标题，类似于Unity 原生Header 限制数值 [Range(0,100)] [MinValue(0)] [MaxValue(0)] [ProgressBar(0,100)] 颜色 [GUIColor(0,1,0)]//可以为字...
+- [GameFramework使用(Editor)](https://zhoujun2303.github.io/post/gameframework-shi-yong-editor/): 工具栏Game Framework OpenFolder 目录相关路径 ResourceTools *** Resource Builder *** Resource Editor *** Resource Analyzer Resource Pack Builder Resource Sync Too&hellip;
+- [GameFramework使用(Runtime)](https://zhoujun2303.github.io/post/gameframework-shi-yong-runtime/): GameEntry 整个框架的启动入口 Builtin:内置组件 config Config 配置表位于Assets/GameMain/Configs/DefaultConfig //int类型值获取 int c1 = GameEntry.Config.GetInt(&quot;configName&quot;); //float float c2 = Gam...
+- [Unity 编辑拓展(UI拖拽师失业)](https://zhoujun2303.github.io/post/unity-bian-ji-tuo-zhan-ui-tuo-zhuai-shi-shi-ye/): 先来看看效果
+- [Unity 编辑拓展(重复资源检查)](https://zhoujun2303.github.io/post/unity-bian-ji-tuo-zhan-chong-fu-zi-yuan-jian-cha/): 用于解决项目中重复的资源 Code using System.Collections; using UnityEngine; using UnityEditor; using System.Security.Cryptography; using System; using System.IO; using System.Collections.Generi...
+- [关于UnityBuild 模板使用](https://zhoujun2303.github.io/post/guan-yu-unitybuild-mo-ban-shi-yong/): &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&ndash;分割线&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&ndash;
+- [UnityC#转dll](https://zhoujun2303.github.io/post/unityczhuan-dll/): 本节讲解怎样将Unity中我们写的代码，做成dll文件。 从.cs生成的dll文件，是没有加密的，可被随意破解。因此后面我们还会讲解怎样对该dll文件进行加密。 一、配置VS 首先，要确保你的VS安装了“.NET桌面开发”。若没有，则先安装一下。 否则，在用VS创建类库时，会发现没有类库选项（找不到完全匹配项）。 ![](/post-images/youdao-uni&hellip;
+- [BUG #endif](https://zhoujun2303.github.io/post/bug-endif/): #if (UNITY_IOS || UNITY_ANDROID) #endif 正确写法 private string GetABTestConfig(string key, string def) { string va = def; #if UNITY_EDITOR return va; #endi...
+- [EditorAttribute](https://zhoujun2303.github.io/post/editorattribute/): [InitializeOnEnterPlayModeAttribute] 作用于静态方法，使编辑器类方法在进入 Play Mode 时初始化 [MenuItem(&quot;WarlGMenu/Item #&amp;g&quot;)] static void WarlGMenuItem() { } 作用于静态方法，为主菜单和 Inspector context menu 添加选项 可添加快捷键：%...
+- [Attributes](https://zhoujun2303.github.io/post/attributes/): [AddComponentMenu(&quot;Transform/AddComponentMenuT&quot;, 0)] 可在Component里面快速增加脚本 [AssemblyIsEditorAssembly] 视为编辑器类，讲道理不会被打包 [ColorUsage(true, true)] public Color Corlor; 作用于 Color 类型变量上，使其可在取...
+- [Unity 一些问题记录](https://zhoujun2303.github.io/post/unity-yi-xie-wen-ti-ji-lu/): Q 游戏切换场景的时候存在花屏 游戏中存在两个摄像机 解决方案 再添加一个摄像机 Q struct结构体序列化问题 增加[System.Serializable]可以以保存在面板
+- [Physics.Raycast （LayerMask 参数避坑）](https://zhoujun2303.github.io/post/physicsraycast-layermask-can-shu-bi-keng/): LayerMask mask1 = 1 &lt;&lt; (LayerMask.NameToLayer(&quot;Default&quot;));// LayerMask mask2 = 1 &lt;&lt; (LayerMask.NameToLayer(&quot;Monster&quot;)); //检测 Mask1 和 Mask2 if (Physics.Raycast(ray, out hit, 50, mask1 | mask2...
+- [Unity打包安卓项目目录了解](https://zhoujun2303.github.io/post/unity-da-bao-an-zhuo-xiang-mu-mu-lu-liao-jie-/): 安卓中的 activity 必须在 AndroidManifest中注册，否则不能使用（继承的只用注册一个） 修改主Activity后跳转，可用于原生SDK接入
+- [Unity JAR 包制作](https://zhoujun2303.github.io/post/unity-jar-bao-zhi-zuo/): 1,创建一个新的模块 2,拷贝unity 自带jar包到模块下的lib 3,添加lib到模块 4,java 调用 C# 代码 ![](/post-imag&hellip;
+- [wheel collider](https://zhoujun2303.github.io/post/wheel-collider/): mass 质量 radius 半径 wheelDampingRate 车轮阻尼率 suspension distance 悬挂距离 forceAppPointDistance 着力点距离 suspension spring Spring 越大到达目标位置约快 Damper 越大弹簧移动越慢 targetPositi&hellip;
+- [hinge joint](https://zhoujun2303.github.io/post/hinge-joint/): 文档 hinge joint 须配合 rigidbody 使用 属性中的 spring 和 motor 不能同时使用，会导致意想不到的问题 配合rigidbody 中的mass 属性需要和主角的重量考虑 在 rockCrawling中 &hellip;
+- [Unity 学习](https://zhoujun2303.github.io/post/unity-xue-xi/): 常用生命周期 Awake() Start() Update() FixedUpdate()// 间隔每一帧的时间相同 if (Input.GetKey(KeyCode.Space)) { for (int i = 0; i &lt; m_Weapons.Count; i++) { m_Weapons[i].TryAttack(); ...
+
+## Android / iOS
+
+移动端原生平台、SDK、签名、打包和跨平台接入
+
+- [Unity With GooglePlay Split Application](https://zhoujun2303.github.io/post/unity-with-googleplay-split-application/): Google 官方文档 原理 U3D 开启分包之后 Unity的部分资源文件在android中独立成一个资源package模块 设置 // 切换Spl...
+- [Android 构建自动命名APK、AAB包，自动拷贝符号表](https://zhoujun2303.github.io/post/android-gou-jian-zi-dong-ming-ming-apkaab-bao-zi-dong-kao-bei-fu-hao-biao/): APK、AAB的自动化命名 示例 defaultConfig { minSdkVersion 19 targetSdkVersion 33 multiDexEnabled true applicationId 'com.xx.xxx' ndk { abiF...
+- [Android 排除引用包冲突](https://zhoujun2303.github.io/post/android-pai-chu-yin-yong-bao-chong-tu/): 原文链接已失效，本文保留本地整理内容。 随着接入的三方库越来越多，依赖的不管是jar包还是aar包也越来越多，依赖包之间的冲突经常出现,所以做个总结记录 定位冲突的包 首先需要找到哪些包冲突了，有些冲突的包是被其他包引用的，所以肉眼是看不出来的，比如 A包和B包冲突，是因为B包自己依赖了一个其他版本的A包，这个时候就需要定位 在Android Studio中的控制台输入命令
+- [安卓应用签名配置](https://zhoujun2303.github.io/post/an-zhuo-ying-yong-qian-ming-pei-zhi/): Key store path:存放路径（文件名和后缀都可以根据需要任意填写） Key Alias:别名 Validity(years):有效期（一般默认25年） Certificate:证书 First and Last Name：姓名 Organization Unit：组织单位 Organization：组织 City or Locality：城市&hellip;
+- [导出Xcode工程接好SDK如何更新](https://zhoujun2303.github.io/post/dao-chu-xcode-gong-cheng-jie-hao-sdk-ru-he-geng-xin/): 将 1 Classes/native 2 Data 3 Libraries（改了引用库） 下的资源都替换了 报错（adjust或者Libraries里面文件报错） ![](/post-images/youdao-dao&hellip;
+- [导出安卓工程接好SDK后如何更新](https://zhoujun2303.github.io/post/dao-chu-an-zhuo-gong-cheng-jie-hao-sdk-hou-ru-he-geng-xin/): 从空工程替换这个两个文件夹到已接好SDK的工程 //TODO 2022年10月10日15:57:06 Li2cpp模式替换 2020.3.33版本及以后
+- [AAB 转 APKS本地测试(bundletool)](https://zhoujun2303.github.io/post/aab-zhuan-apks-ben-di-ce-shi-bundletool/): bundletool 官方文档 AAB 转 APKS java -jar bundletool-all-1.8.0.jar build-apks --bundle=...
+- [安卓常见问题](https://zhoujun2303.github.io/post/an-zhuo-chang-jian-wen-ti-/): 安卓常见问题 1，google国内镜像（安卓依赖包下载慢问题） url'http://maven.aliyun.com/nexus/content/groups/public/' 2，解决Failure [INSTALL_FAILED_TEST_ONLY] ![](/post-images/youdao-an-zhuo-chang&hellip;
+
+## Cocos / Laya
+
+Cocos Creator 与 Laya 相关开发笔记
+
+- [Laya导出设置](https://zhoujun2303.github.io/post/laya-dao-chu-she-zhi/): 工具 vscode unity 2018 4.7 LayaAri 对应版本的Unity导出插件 导出设置 插件设置 此处路径对应自己电脑的路径 自定义路径设置package1 导出后项目路&hellip;
+- [Laya 常见问题](https://zhoujun2303.github.io/post/laya-chang-jian-wen-ti-/): 高动态光渲染 低端手机不支持 ml.camera._enableHDR = false 摄像机自动裁剪 默认为 True ml.camera.useOcclusionCulling = true; 静态物体合批 Laya.StaticBatchManager.combine(this.owner);
+- [Cocos Android环境搭建](https://zhoujun2303.github.io/post/cocos-android-huan-jing-da-jian/): 安卓环境搭建 JDK：1.8 个人qq群里有jdk1.8版本 下载AS *1，下载NKDR16版本 2，下载SDK主流版本，22-29 3，配置好NDK和SDK的环境变量 4，cocos Creator中配置 使用cocos creator构建项目* 并使用cocos creator导入构建好的项目 可能出现的问题 ![](/post-images/16597559&hellip;
+- [CocosAPI](https://zhoujun2303.github.io/post/cocosapi/): 其他组件 cc.Motionstreak 拖尾 cc.Animation 动画组件 cc.AnimationClip 动画剪辑 资源类型 cc.AudioClip 音频资源 cc.SpriteFrame 图片资源 cc.SpriteFrameAtlas 图集资源 cc.AnimathonCli...
+- [Cocos按钮封装](https://zhoujun2303.github.io/post/cocos-an-niu-feng-zhuang/): 动态添加按钮组件：函数的封装 cc.vv.addButton = function (data) { for (let i in data) { if (data[i] === null) { cc.warn([i] + '不存在'); return false; } } ...
+- [Cocos适配](https://zhoujun2303.github.io/post/cocos-gua-pei/): cc.Canvas.prototype.applySettings = function () { var width = this.designResolution.width; var height = this.designResolution.height; if (CC_EDITOR) { cc.engine.setDesignR...
+- [Cocos集成高德定位](https://zhoujun2303.github.io/post/cocos-ji-cheng-gao-de-ding-wei-/): Key d7be719a0580ae65f050b3ec85e75f57 key // Learn cc.Class: // - [Chinese] https://docs.cocos.com/creator/manual/zh/scripting/class.html // - [English] http://docs.cocos2d-x.org/...
+- [Cocos随记](https://zhoujun2303.github.io/post/cocos-sui-ji/): 富文本使用 this.win.string='&lt;color=#00ff00&gt;'+'游戏'+'&lt;/c&gt;&lt;color=#0fffff&gt;'+'完结&lt;/c&gt;'; 取两位字符 substring 前后补字符 padStart // padEnd Js判断转boolean类型为false的6种情况 Boolean(0); Bo...
+
+## 编程基础
+
+C#、JavaScript、NodeJS、Python、数据库、网络和通用编程知识
+
+- [C# Sort](https://zhoujun2303.github.io/post/c-sort/): using System.Collections.Generic; using UIFramework; using UnityEngine; public class SingleDebug : MonoBehaviour { #if UNITY_EDITOR // Start is called before the first frame update ...
+- [位运算（愉快的周末从写博客开始）](https://zhoujun2303.github.io/post/wei-yun-suan/): 运算符(&amp;)位与 规则：两个数二进制所有位依次比较都为1则结果位为1 3 00000011 1 00000001 00000001&amp;00000011 = 00000001 输出 1 运算符(|)位或 规则：两个数二进制所有位依次比较一个数为1则结果位为1 3 00000011 1 00000001 00000001|00000011...
+- [WebSocket](https://zhoujun2303.github.io/post/websocket/): 自行百度 引入websocket模块 npm i nodejs-websocket --sava npm install socket.io --save 服务器端 npm install -g ws //全局安装WS npm指令自...
+- [C# 学习](https://zhoujun2303.github.io/post/c-xue-xi/): 修饰符 public 公共的 private 私有，类内部才能访问 protected 只修饰成员，类内部及子类内部可以访问 static 修饰类为静态类，不能实例化类 static修饰构造函数时，构造函数不能含有任何参数及修饰符 构造函数：名字和类名相同（实例，静态，私有） internal 默认修饰符，同一个程序集内成员可以访问 ...
+- [Lerp运算](https://zhoujun2303.github.io/post/lerp-yun-suan/): cocos 中 this.mapcamra.node.x = cc.misc.lerp(this.mapcamra.node.x, targetPos.x, 0.1); this.mapcamra.node.y = cc.misc.lerp(this.mapcamra.node.y, targetPos.y, 0.1); Laya 中 Laya.Vector3...
+- [MySql随记](https://zhoujun2303.github.io/post/mysql-sui-ji-/): 创建数据库 CREATE` SCHEMA `数据库名字` ; -- show databases -- 选择使用的数据库 use qsz_database_20190703; -- 显示数据库下所有的表 show tables; -- 查看表单结构 describe userinfo; -- 向表中添加信息 -- insert into use...
+- [NodeJS连接数据库](https://zhoujun2303.github.io/post/nodejs-lian-jie-shu-ju-ku/): 安装mysql模块 npm install mysql 创建表时的组装 let sql = `CREATE TABLE \`${config.database}\` .\`userinfo_qsz\`( \`uniqueID\` INT NOT NULL, \`accountID\` ...
+- [JS笔记](https://zhoujun2303.github.io/post/js-bi-ji/): function 中的this指向问题 JS 中this指向问题 //undefined var user = { count:1, getCount:function(){ return this.count; } } console.log(user.getCount()); //1 var otherGetCount...
+
+## 工具链
+
+Git、Jenkins、Windows、Linux、IIS、脚本、自动化和本地工具
+
+- [Windows 命令](https://zhoujun2303.github.io/post/windows-ming-ling/): echo (类似log) echo on / echo off @echo @后面的命令不显示 cd (path) 切换到path目录 cd.. 返回上一级目录 dir 显示当前目录中的子文件夹和文件 dir /b tree 当前文件下目录结构 ren 重命名莫个文件/文件夹 md 创建目录 rd 删除目录 /s/q(包括自目录和子文件) /&hellip;
+- [Jenkins-Unity-Android/iOS打包自动化](https://zhoujun2303.github.io/post/jenkins-unity-androidios-da-bao-zi-dong-hua/): CI（Continuous Integration，持续集成） * 每次提交都会触发自动化流程：编译 → 测试 → 静态检查 CD（Continuous Delivery / Continuous Deployment，持续交付/部署） * 每次 CI 成功后，自动将构建产物（如 APK、Docker 镜像）部署到测试环境或预生产环境。 Jenkins&hellip;
+- [git 命令archive](https://zhoujun2303.github.io/post/git-ming-ling-archive/): git archieve 可以用于将库中代码打包。 基本用法： git archive --format tar.gz --output &quot;./output.tar.gz&quot; master 说明： 将master分支打包为output.tar.gz &ndash;format指明打包格式，若不指明此项，则根据&ndash;output中的文件名推断文件格式。所以你也可以将上&hellip;
+- [Mac强制将硬盘恢复出厂设置](https://zhoujun2303.github.io/post/mac-qiang-zhi-jiang-ying-pan-hui-fu-chu-han-she-zhi/): 在 CMD 命令中输入 diskpart list disk select disk 1 clean
+- [黑苹果](https://zhoujun2303.github.io/post/hei-ping-guo/): 黑苹果长期维护机型 OpenCore下载 [macOS镜像下载](https://blog.daliansky&hellip;
+- [Python 快速搭建本地Server](https://zhoujun2303.github.io/post/python-kuai-su-da-jian-ben-di-server/): python2 python -m SimpleHTTPServer 8080 python3 python -m http.server 9999 http://localhost:8080/
+- [windows批处理](https://zhoujun2303.github.io/post/windows-pi-chu-li/): 1，批量处理删除文件 del /f /s /q *.meta pause 2，批量修改图片名字 setlocal enabledelayedexpansion set count=100 for /f &quot;delims=&quot; %%i in ('dir /b *.jpg,*.png,*.bmp,*.jpeg,*.gif') do cal...
+- [Git](https://zhoujun2303.github.io/post/git/): 😱😱😱😱😱😱😱😱 想要在git中保留一个空的文件夹 使用 .gitKeep
+- [Linux 探索](https://zhoujun2303.github.io/post/linux-tan-suo/): 搭建 node.js环境服务器 安装mysql wget https://dev.mysql.com/get/Downloads/MySQL-5.7/mysql-5.7.24-linux-glibc2.12-x86_64.tar.gz [nginx配置APK](https://www.cnblogs.com/yybrhr/p/11413035.html&hellip;
+- [IIS](https://zhoujun2303.github.io/post/iis/): 打开计算机管理 compmgmt.msc 刷新DNS缓存 ipconfig/flushdns Hosts # Copyright (c) 1993-2...
+
+## 安全与逆向
+
+逆向分析、防护加固、混淆和安全相关内容
+
+- [Unity 游戏逆向分析与防逆向加固工具教程](https://zhoujun2303.github.io/post/unity-game-reverse-and-defense-tools/): 本文只用于自有项目、公司授权项目、比赛靶场或教学样本的安全研究。不要用这些方法破解商业游戏、绕过付费、绕过反作弊、修改线上数据或传播他人资源。 这篇文章参考逆向论坛常见的写法：环境、工具、样本、步骤、截图位置、结论。内容重点不是“怎么改游戏”，而是学会用工具看清 Unity 包里暴露了什么，再反过来做防护。 ![Unity 授权逆向分析流程](/post-images/unity-&hellip;
+- [Android 原生加密Jar工具包制作](https://zhoujun2303.github.io/post/android-yuan-sheng-jia-mi-jar-gong-ju-bao-zhi-zuo/): 设计 设计思路 可读接口-&gt;不可读接口 Android 创建一个新的Lib 目录结构 --src --main --java com.tool.hwtools --CheckRoot --Hw.Tools --SignatureUtil --pr...
+- [逆向的"矛"](https://zhoujun2303.github.io/post/ni-xiang-de-mao/): 背景 针对Unity 使用ILCPP打包的安卓游戏进行逆向，进攻是为了更好的防守，无不良引导 工具 IDA (Interactive Disassembler Professiona) WinHex (16 [进制](https://baike.baidu.com/item/%E8%BF%9B%E5%88%B6/317457?fromModule=lem&hellip;
+- [Unity 基于 Obfuscator的代码混淆](https://zhoujun2303.github.io/post/unity-ji-yu-obfuscator-de-dai-ma-hun-yao/): //todo 链接至有道 暂未开放
+- [Strip Engine Code](https://zhoujun2303.github.io/post/strip-engine-code/): Strip Engine Code link.xml &lt;linker&gt; &lt;assembly fullname=&quot;Un...
+- [JS混淆-基于obfuscator](https://zhoujun2303.github.io/post/js-hun-yao-ji-yu-obfuscator/): 混淆地址
+
+## 阅读与资料
+
+读书笔记、关键词、收藏链接、写作规范与个人记录
+
+- [阅读《代码整洁之道》](https://zhoujun2303.github.io/post/yue-du-lesslessdai-ma-zheng-ji-zhi-dao-greatergreater/): Seiri 正确的命名标识符 Seiton 整齐 Seiso 清洁 注释掉的代码，说明不需要了 Seiketsu 标准化 Shitsuke 自律 持续完善 细节中自有天地 童子军军规 上传的代码比下拉的代码更干净 改好一个证明的变量名 拆分过长函数 消除重复的代码 清理嵌套的If 有意义的命名 使用可搜索的名称 &hellip;
+- [收藏网址](https://zhoujun2303.github.io/post/shou-cang-wang-zhi/): 疑难杂症大佬在线 github多人协作 B站视频解析地址（原链接已无法稳定访问） [shell脚本编写](https://blog.csdn.net/nmgrd/article/details/789904&hellip;
+
+## 游戏项目
+
+游戏项目记录、玩法系统和作品整理
+
+- [GameRecord](https://zhoujun2303.github.io/post/gamerecord/): 🤝合作研发 💪单挑研发 👍推荐指数 🍏📱 原生平台（可用链接保留，已下架作品保留记录） 游戏名 研发引擎 研发类型 上架平台 推荐指数 [齿轮](https://play.google.com/store/apps/details?id=&hellip;
